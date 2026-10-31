@@ -1,0 +1,62 @@
+# Alma Cookies
+
+A responsive Indonesian-first design preview built with Next.js App Router, TypeScript, Tailwind CSS, Motion, and Radix UI. Read `AGENTS.md` and `lastcrumb.com-design.md` for project directives and visual direction.
+
+## Run locally
+
+Requires Node.js 22 LTS and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000. To use another port: `npm run dev -- --port 3100`.
+
+## Checks
+
+```sh
+npm run lint
+npm run typecheck
+npm run format:check
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright starts a development server on localhost port 3100. Tests cover desktop and mobile filtering, product routes, saved-list persistence, dialogs, FAQ, reduced-motion use, and mobile navigation. There is no financial calculation or WhatsApp generation logic yet, so no unit-test suite for those features is installed.
+
+At initial setup, `npm audit --omit=dev` reports zero production advisories. The full audit reports 16 moderate development-tool advisories tracing to transitive `minimatch` dependencies in the ESLint ecosystem. A nonbreaking `npm audit fix` does not resolve them; do not use the suggested forced ESLint downgrade, which would break the current lint setup. Recheck upstream fixes when updating dependencies.
+
+## Preview content and launch blockers
+
+**This is not a live commerce site.** All three collection records are explicitly labeled concepts, not verified products. Their images are original CSS illustrations, not Alma product photography or final packaging. The plain text brand treatment is temporary—not a recreation of the original script logo. Proposed brand copy is awaiting approval. No prices, ingredients, reviews, certifications, shipping promises, payment, or WhatsApp number have been invented.
+
+The interactive “Pilihan saya” feature is a local inspiration list, not a cart. It stores collection slugs in browser local storage, with no backend submission. Orders are deliberately not enabled. The only external contact destination is the Instagram account supplied by the user.
+
+Before launch:
+
+- Supply approved logo assets and real product/packaging/team photography.
+- Replace concept records in `src/lib/collections.ts` with verified products and adjust illustration components to use responsive images.
+- Confirm names, prices, weights, variants, ingredients, allergens, availability, storage, and delivery details.
+- Approve brand copy and confirm website language.
+- Confirm the ordering/payment flow before implementing a real cart or WhatsApp handoff.
+- Choose and license final fonts; the preview uses system Arial and Georgia and downloads no third-party fonts.
+- Add appropriate business policies and legal/contact information.
+- Remove the visible preview notices and change the noindex metadata only when production content is approved.
+
+## VPS deployment
+
+Deployment files are templates, not authorization to change live services. Docker has not been assumed installed on your VPS. Check port availability first. By default the container binds only to `127.0.0.1:3000`; choose an available host port using `APP_PORT` and update your Nginx upstream to match.
+
+```sh
+docker compose build
+docker compose up -d
+docker compose ps
+```
+
+The multi-stage image uses Next.js standalone output, runs as a non-root user, has a health check at `/api/health`, and persists `.next/cache` in a named volume. Docker restarts the process after an exit; an unhealthy status alone does not automatically restart a running container and should be monitored.
+
+Review `deploy/nginx.conf.example` and integrate its proxy locations into your existing domain/TLS configuration. The example domain is a placeholder and the HTTP example is not production HTTPS configuration. Keep your current certificate management; do not replace it blindly. Test configuration with `nginx -t` before an authorized reload. Do not expose the app port publicly or introduce blanket HTML caching.
+
+For upgrades, build and recreate the service through Compose. Keep prior known-good images available for rollback. No live deployment, Nginx modification, certificate issuance, or remote Git push is performed by this repository's initial setup.

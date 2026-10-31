@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+test("catalog filters, saved selections, persistence and dialog keyboard handling", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Kebaikan kecil",
+  );
+  await expect(page.locator(".product-card")).toHaveCount(3);
+  await page.getByRole("button", { name: "Bingkisan", exact: true }).click();
+  await expect(page.locator(".product-card")).toHaveCount(1);
+  await page.getByRole("button", { name: "Simpan pilihan +" }).click();
+  await page.getByRole("button", { name: /Pilihan saya/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Bingkisan Alma");
+  await expect(page.getByRole("dialog")).toContainText(
+    "bukan keranjang belanja",
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Pilihan saya/ }),
+  ).toBeFocused();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Pilihan saya/ }),
+  ).toContainText("01");
+  await page.getByRole("button", { name: /Pilihan saya/ }).click();
+  await page.getByRole("button", { name: "Hapus pilihan" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Belum ada pilihan");
+});
+
+test("product routes, FAQ and layout work with reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/koleksi/toples-klasik");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Toples Klasik",
+  );
+  await expect(page.getByRole("main")).toContainText(
+    "Konsep desain, belum dijual",
+  );
+  await page.getByRole("link", { name: "← Kembali ke koleksi" }).click();
+  await page.getByRole("button", { name: "Bagaimana cara memesan?" }).click();
+  await expect(page.getByRole("region")).toContainText(
+    "belum menerima transaksi",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "02 / Detail toples" }).click();
+  await expect(
+    page.getByRole("button", { name: "02 / Detail toples" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("mobile navigation is dismissible and navigates", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "Mobile-only navigation");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Buka navigasi" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Navigasi seluler" })
+    .getByRole("link", { name: "Bingkisan" })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/#bingkisan$/);
+});
