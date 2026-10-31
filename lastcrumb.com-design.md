@@ -44,6 +44,12 @@ typography:
     lineHeight: 1.4
     letterSpacing: "0.08em"
     textTransform: uppercase
+  storefront-navigation:
+    desktop-fontSize: 16px
+    fontWeight: 700
+    letterSpacing: "0.025em"
+    textTransform: uppercase
+    responsive: Use the menu panel at widths up to 1100px to keep labels readable without overlap.
   small:
     fontSize: 14px
     fontWeight: 400

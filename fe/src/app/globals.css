@@ -176,8 +176,18 @@ section {
 }
 .desktop-nav {
   display: flex;
-  gap: 38px;
-  font-size: 12px;
+  align-items: center;
+  gap: clamp(22px, 2.5vw, 38px);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.desktop-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
 }
 .desktop-nav a,
 .footer-bottom a {
@@ -194,12 +204,24 @@ section {
 }
 .saved-trigger {
   background: none;
-  border: 0;
+  border: 1px solid currentColor;
+  padding: 10px 16px;
   display: flex;
   gap: 14px;
   align-items: center;
-  font-size: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  white-space: nowrap;
   min-height: 48px;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.saved-trigger:hover {
+  background: var(--ivory);
+  color: var(--espresso);
 }
 .count {
   border: 1px solid var(--line);
@@ -1158,7 +1180,11 @@ section {
 .menu-sheet nav a {
   padding: 24px 0;
   border-bottom: 1px solid #8c7b68;
-  font-size: 26px;
+  font-size: clamp(24px, 6vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
   display: flex;
   justify-content: space-between;
 }
@@ -1285,6 +1311,14 @@ section {
     padding-right: 0;
   }
 }
+@media (max-width: 1100px) {
+  .desktop-nav {
+    display: none;
+  }
+  .mobile-menu {
+    display: flex;
+  }
+}
 @media (max-width: 1050px) {
   .desktop-nav {
     gap: 24px;
@@ -1353,8 +1387,9 @@ section {
     gap: 8px;
   }
   .saved-trigger {
-    font-size: 11px;
+    font-size: 12px;
     gap: 8px;
+    padding: 8px 10px;
   }
   .preview-bar {
     font-size: 8px;

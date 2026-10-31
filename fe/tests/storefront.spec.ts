@@ -1,5 +1,47 @@
 import { expect, test } from "@playwright/test";
 
+test("storefront navigation stays bold and usable across phone, tablet and desktop", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const width of [320, 768, 1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const header = page.locator("header.header");
+    const saved = header.getByRole("button", { name: /Pilihan saya/ });
+    await expect(saved).toBeVisible();
+    const menu = header.getByRole("button", {
+      name: "Buka navigasi",
+      exact: true,
+    });
+    const nav = header.getByRole("navigation", { name: "Navigasi utama" });
+    if (width <= 1100) {
+      await expect(nav).toBeHidden();
+      await menu.click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("navigation")).toBeVisible();
+      await expect(dialog.getByRole("link").first()).toHaveCSS(
+        "font-weight",
+        "700",
+      );
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeFocused();
+    } else {
+      await expect(menu).toBeHidden();
+      await expect(nav).toBeVisible();
+      await expect(nav).toHaveCSS("font-size", "16px");
+      await expect(nav).toHaveCSS("text-transform", "uppercase");
+      const navBox = await nav.boundingBox();
+      const savedBox = await saved.boundingBox();
+      expect(navBox!.x + navBox!.width).toBeLessThan(savedBox!.x);
+    }
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  }
+});
+
 test("catalog filters, saved selections, persistence and dialog keyboard handling", async ({
   page,
 }) => {
