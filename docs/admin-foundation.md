@@ -47,13 +47,13 @@ Frontend `/api/admin/*` forwards to the fixed server-only `BACKEND_URL`; no secr
 
 Dates use `YYYY-MM-DD`; UUID references are validated. Successful POST responses use 201; validation 400; session failures 401; origin mismatch 403; duplicate/foreign-key conflict 409; throttling 429. `/api/health` on the backend checks PostgreSQL availability; frontend `/api/health` checks only frontend health.
 
-## Deployment template
+## Direct Node.js deployment
 
-Root Compose now includes frontend, private API, PostgreSQL, and a one-shot migration service. Only frontend has a host port, bound to localhost; API and database have none. Existing VPS Nginx and certificate management remain untouched. Copy root `.env.example` to a private `.env`, choose a long URL-safe/hex database password and exact HTTPS public origin, and verify host port availability before any authorized deployment. Back up an existing database before migrations; migrations are not automatically reversed.
+The owner provisions PostgreSQL separately. There is no Docker configuration or root environment file. Set the database connection and exact public HTTPS `APP_ORIGIN` in private `be/.env`. Set the internal `BACKEND_URL` in private `fe/.env.local`. Do not expose database credentials through frontend environment variables.
 
-`docker compose build` then `docker compose up -d` runs migrations before the API becomes available. Inspect `docker compose ps` and migration logs. Image cache and PostgreSQL data use persistent volumes. Do not run `down -v` on real data. The backend image includes Prisma/tsx tooling for migration and private provisioning; no admin credentials are baked in. An authorized operator can run `docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD api npm run admin:create` with values supplied privately via the caller environment and immediately cleared afterward.
+Install each package with `npm ci`. In `be/`, run `npm run db:generate`, back up the database, run `npm run db:migrate`, then `npm run build` and `npm start`. Provision an admin using `npm run admin:create` with privately supplied environment variables as described above. In `fe/`, run `npm run build`, then `npm start -- --hostname 127.0.0.1 --port 3000`. Choose verified available ports; the backend defaults to localhost:4000. Set `NODE_ENV=production` for the backend process in your supervisor configuration so secure cookies and HTTPS origin validation are enabled.
 
-Compose syntax can be checked without the Docker daemon using `docker compose config --quiet` with required environment variables present. Container builds/startup still require a working daemon; those have not been runtime-verified in the development environment.
+Use a non-root service account and a process supervisor with restart policies. Monitor both health endpoints and preserve a writable frontend image cache at `fe/.next/cache` across releases where possible. Keep the API reachable only locally and retain existing VPS Nginx and certificate management. Database backups, account permissions, and restore testing belong to the separately managed PostgreSQL setup. No live services are changed by these instructions. Retain prior application releases for rollback; migrations are not automatically reversed.
 
 ## Tests
 

@@ -7,7 +7,7 @@
 - `docs/`: operational architecture and setup documentation.
 - `deploy/`: existing Nginx integration examples; no live services are changed.
 
-Frontend commands below run from `fe/` (`cd fe` first). Docker Compose runs from the repository root and builds `fe/Dockerfile` with `fe/` as its context. Source, public asset, and test paths in the storefront notes below are relative to `fe/`.
+Frontend commands below run from `fe/` (`cd fe` first). Backend commands run from `be/`. Both applications run directly with Node.js; PostgreSQL is provisioned separately by the owner. Environment templates live only in `fe/` and `be/`. Source, public asset, and test paths in the storefront notes below are relative to `fe/`.
 
 ## Admin operations — phase 1
 
@@ -81,20 +81,24 @@ Before launch:
 
 ## VPS deployment
 
-Deployment files are templates, not authorization to change live services. Docker has not been assumed installed on your VPS. Check port availability first. By default the container binds only to `127.0.0.1:3000`; choose an available host port using `APP_PORT` and update your Nginx upstream to match.
+Run frontend and backend directly with Node.js under a process supervisor of your choice, using your separately managed PostgreSQL. No Docker or root environment file is required. Configure private `be/.env` and `fe/.env.local` using their respective templates; see [`docs/admin-foundation.md`](docs/admin-foundation.md) for migrations and private admin provisioning. Check port availability first and keep both applications bound to localhost.
 
 ```sh
-cp .env.example .env
-# Configure private database password and exact HTTPS APP_ORIGIN first.
-docker compose build
-docker compose up -d
-docker compose ps
+# Backend, from be/ after configuring its private .env:
+npm ci
+npm run db:generate
+npm run db:migrate
+npm run build
+npm start
+
+# Frontend, in a separate terminal from fe/ after configuring .env.local:
+npm ci
+npm run build
+npm start -- --hostname 127.0.0.1 --port 3000
 ```
 
-The multi-stage image uses Next.js standalone output, runs as a non-root user, has a health check at `/api/health`, and persists `.next/cache` in a named volume. Docker restarts the process after an exit; an unhealthy status alone does not automatically restart a running container and should be monitored.
-
-Compose also starts private PostgreSQL and API services with persistent database storage and applies migrations through a one-shot service before API startup. Neither database nor API exposes a host port. See the admin foundation guide before provisioning or recording real inventory; do not delete database volumes during upgrades.
+Use a non-root service account, configure restarts and health monitoring, and keep `fe/.next/cache` writable and preserved between releases where possible. Frontend `/api/health` checks frontend availability; backend `/api/health` also checks the database. Back up PostgreSQL before migrations. Never use a production database for test suites.
 
 Review `deploy/nginx.conf.example` and integrate its proxy locations into your existing domain/TLS configuration. The example domain is a placeholder and the HTTP example is not production HTTPS configuration. Keep your current certificate management; do not replace it blindly. Test configuration with `nginx -t` before an authorized reload. Do not expose the app port publicly or introduce blanket HTML caching.
 
-For upgrades, build and recreate the service through Compose. Keep prior known-good images available for rollback. No live deployment, Nginx modification, certificate issuance, or remote Git push is performed by this repository's initial setup.
+For upgrades, build a new release, apply reviewed migrations, and restart applications using your chosen supervisor. Retain the prior release for application rollback; database migrations need a separate recovery plan. No live deployment, PostgreSQL service changes, Nginx modification, certificate issuance, or remote Git push is performed by this setup.

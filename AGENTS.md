@@ -39,8 +39,8 @@ These instructions apply to the entire repository. Read `lastcrumb.com-design.md
 ## Hosting and Deployment
 
 - Target the user's VPS with its existing Nginx reverse proxy. Do not assume Vercel hosting or introduce a competing proxy such as Caddy.
-- Use Docker Compose and a Next.js standalone production build as the deployment direction.
-- Bind the application port to localhost behind Nginx; do not publicly expose it by default. Verify available ports before choosing one.
+- Run frontend and backend directly with Node.js, using the user's separately managed PostgreSQL. Docker is not part of the deployment direction. Keep environment configuration within `fe/` and `be/`, not the repository root.
+- Bind frontend and backend ports to localhost behind Nginx; do not publicly expose them by default. Verify available ports before choosing them.
 - Support restart policies, health checks, and a persistent writable Next.js image cache.
 - Preserve the existing HTTPS setup. Use Let's Encrypt/Certbot only if certificates are not already managed another way.
 - Forward the original host and protocol through Nginx. Cache versioned static assets appropriately; do not blanket-cache HTML or personalized responses.
