@@ -1,0 +1,66 @@
+# Admin foundation — phase 1
+
+## Implemented scope
+
+One repository, independent npm packages: `fe/` (Next.js storefront and `/admin`) and `be/` (NestJS API, Prisma, PostgreSQL). Customer saved selections remain browser-local and are not orders. No public registration, payments, checkout, or customer order endpoint exists.
+
+Admin supports **creating and listing** base units, suppliers, raw materials, and packaging; receiving purchases; entering opening stock; and viewing the latest 100 stock/audit entries. Editing, deactivation, reversal/correction, outgoing stock, expiry alerts, pagination, import, and user management are not implemented. Check carefully before recording real data. This is an initial operational foundation, not a finished ERP.
+
+Raw materials use grams (`g`); packaging uses whole pieces (`pcs`). Create these units in Master with dimensions MASS and COUNT respectively. Kilogram conversion is manual for now. Each stock entry is one item/batch, with positive quantity, entire batch cost in IDR, reference, transaction date, optional expiry, and a supplier for purchases only. Opening entries require a count-sheet reference, not a purchase supplier. Different batches may share an invoice reference.
+
+Quantities and money cross the API as decimal **strings**, persist as PostgreSQL numeric values, and aggregate in PostgreSQL, not JavaScript floating point. Stock and its audit entry commit together. Unique `requestId` prevents duplicate retries with the same ID (409, not silent success). On a timeout/error, inspect history before retrying or leaving the form: navigation/reload creates a new request ID. No update/delete API exists for ledger or audit rows. This is application-level append-only behavior, not protection against a database owner modifying records.
+
+The current balance is incoming stock only, because consumption is not implemented. `incomingCost` is cumulative incoming cost, **not** spending cash flow, inventory valuation, COGS, or profit. No accounting valuation method is finalized. Recipes → production for stock/orders → packing → fixed parcel definitions → WhatsApp/web order requests → profit reporting remain future phases. Historical cost snapshots and allocations will be needed before financial reporting.
+
+## Local setup
+
+Requires Node.js 22 and PostgreSQL (tested with PostgreSQL 18). Use a dedicated database and database account; never use a production database for tests.
+
+1. In `be/`, run `npm ci`, copy `.env.example` to private `.env`, and configure `DATABASE_URL` and `APP_ORIGIN`.
+2. Run `npm run db:generate`, `npm run db:migrate`, and `npm run build`.
+3. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` privately in the process environment. Use a unique password of at least 16 characters. Run `npm run admin:create`, then clear both variables. Do not place credentials in command arguments, scripts, Git, or shared logs. Provisioning refuses duplicate emails and never overwrites an account.
+4. Run `npm start` in `be/`. Development alternative: `npm run dev` builds once and watches compiled output; rerun `npm run build` after TypeScript changes.
+5. In `fe/`, run `npm ci`, copy `.env.example` to `.env.local`, then `npm run dev`.
+6. Open `/admin` using the exact frontend origin configured as `APP_ORIGIN`. For port 3100 use `http://127.0.0.1:3100` consistently, not `localhost` in one place and `127.0.0.1` in another.
+
+No production admin is seeded. Test users and inventory are only created in the isolated test database, not in application fixtures or migrations.
+
+## Security and API contract
+
+All `/api/admin` inventory/audit routes and session introspection/logout validate a server-side session and active admin on **every request**. The page shell/login form is public, but contains no private data. Passwords use per-password salted scrypt; random 256-bit session tokens are stored only as SHA-256 hashes. Sessions expire after eight hours. Logout revokes the current session. Cookies are HttpOnly, SameSite=Strict, scoped to `/api/admin`, and Secure in production. Production startup requires an HTTPS origin.
+
+Every mutation, including login, requires an exact matching Origin header. CORS is not enabled. Protected responses are no-store. Login has a 10-attempt/15-minute limiter; behind the fixed frontend proxy it intentionally shares a bucket across admins. The limiter is process-local and resets after restart. Do not enable proxy trust or forward user-supplied IP headers blindly. Production edge rate limiting, monitoring, backup/restore testing, credential rotation/recovery, and a least-privilege database account remain deployment responsibilities. No password reset interface or MFA exists yet. To revoke all sessions or disable a compromised account, an authorized operator must manage the database privately.
+
+Frontend `/api/admin/*` forwards to the fixed server-only `BACKEND_URL`; no secrets are exposed through NEXT_PUBLIC variables. Backend errors return validation/conflict messages rather than stack traces. Payload objects reject unexpected fields. Unknown item/supplier references fail before any partial stock/audit commit.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/admin/auth/login` | email/password → session cookie |
+| GET | `/api/admin/auth/me` | current admin email |
+| POST | `/api/admin/auth/logout` | revoke session, clear cookie |
+| GET | `/api/admin/inventory` | units, suppliers, items/balances, latest 100 entries |
+| POST | `/api/admin/units` | code, name, dimension |
+| POST | `/api/admin/suppliers` | name, optional contact |
+| POST | `/api/admin/items` | sku, name, MATERIAL/PACKAGING kind, unitId |
+| POST | `/api/admin/stock` | requestId, itemId, RECEIPT/OPENING kind, quantity, totalCost, batch, occurredAt, reference; optional supplierId, expiresAt, note |
+| GET | `/api/admin/audit` | latest 100 activities |
+
+Dates use `YYYY-MM-DD`; UUID references are validated. Successful POST responses use 201; validation 400; session failures 401; origin mismatch 403; duplicate/foreign-key conflict 409; throttling 429. `/api/health` on the backend checks PostgreSQL availability; frontend `/api/health` checks only frontend health.
+
+## Deployment template
+
+Root Compose now includes frontend, private API, PostgreSQL, and a one-shot migration service. Only frontend has a host port, bound to localhost; API and database have none. Existing VPS Nginx and certificate management remain untouched. Copy root `.env.example` to a private `.env`, choose a long URL-safe/hex database password and exact HTTPS public origin, and verify host port availability before any authorized deployment. Back up an existing database before migrations; migrations are not automatically reversed.
+
+`docker compose build` then `docker compose up -d` runs migrations before the API becomes available. Inspect `docker compose ps` and migration logs. Image cache and PostgreSQL data use persistent volumes. Do not run `down -v` on real data. The backend image includes Prisma/tsx tooling for migration and private provisioning; no admin credentials are baked in. An authorized operator can run `docker compose exec -e ADMIN_EMAIL -e ADMIN_PASSWORD api npm run admin:create` with values supplied privately via the caller environment and immediately cleared afterward.
+
+Compose syntax can be checked without the Docker daemon using `docker compose config --quiet` with required environment variables present. Container builds/startup still require a working daemon; those have not been runtime-verified in the development environment.
+
+## Tests
+
+- Backend: `npm run build`, `npm test`, `npm audit`.
+- Integration: migrate an **isolated** PostgreSQL database, run API on localhost:4000 with origin `http://127.0.0.1:3100`, and execute `npx tsx --test tests/api.integration.ts` with `DATABASE_URL` and `ALLOW_TEST_DATABASE=yes`. This creates persistent test-only records in that isolated database.
+- Frontend: lint, build, formatting, unit suite, and `npm run test:e2e -- --workers=2` from `fe/`.
+- For authenticated browser coverage, set `BACKEND_URL`, `TEST_ADMIN_EMAIL`, and `TEST_ADMIN_PASSWORD` privately to an isolated test admin. Base `g` unit must exist. Authenticated tests skip explicitly if credentials are absent; public denial tests still run. Keep the API running unchanged through the browser suite to avoid resetting the limiter mid-test.
+- Existing storefront reduced-motion hydration, LCP image, and smooth-scroll warnings remain known issues outside this phase; a passing browser suite does not mean those warnings have been fixed.
+
+Dependency overrides pin patched multer 2.x and deepmerge-ts 8.x because the installed Nest/Prisma dependency ranges otherwise resolve high-severity advisories. Prisma generate, migration, API startup, and tests are checked with those overrides; revisit/remove when upstream ranges include patched releases.

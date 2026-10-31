@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String   @id
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+enum ItemKind {
+  MATERIAL
+  PACKAGING
+}
+
+enum StockKind {
+  RECEIPT
+  OPENING
+}
+
+model Unit {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  name      String
+  dimension String
+  createdAt DateTime @default(now())
+  items     Item[]
+}
+
+model Supplier {
+  id        String        @id @default(uuid())
+  name      String        @unique
+  contact   String?
+  createdAt DateTime      @default(now())
+  entries   StockEntry[]
+}
+
+model Item {
+  id        String       @id @default(uuid())
+  sku       String       @unique
+  name      String
+  kind      ItemKind
+  unitId    String
+  unit      Unit         @relation(fields: [unitId], references: [id])
+  createdAt DateTime     @default(now())
+  entries   StockEntry[]
+}
+
+// Append-only incoming ledger. Quantities are always expressed in the item's
+// base unit; cost is the entire batch value in IDR, not a floating-point price.
+model StockEntry {
+  id          String    @id @default(uuid())
+  requestId   String    @unique
+  itemId      String
+  item        Item      @relation(fields: [itemId], references: [id])
+  supplierId  String?
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+  kind        StockKind
+  quantity    Decimal   @db.Decimal(18, 3)
+  totalCost   Decimal   @db.Decimal(18, 2)
+  batch       String
+  expiresAt   DateTime? @db.Date
+  occurredAt  DateTime  @db.Date
+  reference   String
+  note        String?
+  actorId     String
+  createdAt   DateTime  @default(now())
+
+  @@index([itemId, occurredAt])
+}
+
+model Audit {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  entityId  String
+  detail    Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

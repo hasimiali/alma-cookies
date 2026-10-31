@@ -3,11 +3,15 @@
 ## Repository layout
 
 - `fe/`: Next.js storefront, browser-local configurator, photography guide, and frontend tests.
-- `be/`: private operational API (implementation in progress).
+- `be/`: NestJS/PostgreSQL/Prisma private operational API.
 - `docs/`: operational architecture and setup documentation.
 - `deploy/`: existing Nginx integration examples; no live services are changed.
 
 Frontend commands below run from `fe/` (`cd fe` first). Docker Compose runs from the repository root and builds `fe/Dockerfile` with `fe/` as its context. Source, public asset, and test paths in the storefront notes below are relative to `fe/`.
+
+## Admin operations — phase 1
+
+`/admin` provides private login/logout, base units, suppliers, materials/packaging, purchase receipts, opening stock, batches/expiry, and audit history. Backend authorization protects every data request; no public registration or production seed credentials exist. Read [`docs/admin-foundation.md`](docs/admin-foundation.md) for setup, private admin provisioning, security, API, tests, and current limitations. Recipes, production, packing, parcels, orders, and profit reports are not yet implemented. Customer configurator data remains browser-local.
 
 ## Photography production guide
 
@@ -34,6 +38,7 @@ The expanded homepage includes a full-width photographic hero, brand strip, coll
 Requires Node.js 22 LTS and npm.
 
 ```sh
+cd fe
 npm ci
 npm run dev
 ```
@@ -79,12 +84,16 @@ Before launch:
 Deployment files are templates, not authorization to change live services. Docker has not been assumed installed on your VPS. Check port availability first. By default the container binds only to `127.0.0.1:3000`; choose an available host port using `APP_PORT` and update your Nginx upstream to match.
 
 ```sh
+cp .env.example .env
+# Configure private database password and exact HTTPS APP_ORIGIN first.
 docker compose build
 docker compose up -d
 docker compose ps
 ```
 
 The multi-stage image uses Next.js standalone output, runs as a non-root user, has a health check at `/api/health`, and persists `.next/cache` in a named volume. Docker restarts the process after an exit; an unhealthy status alone does not automatically restart a running container and should be monitored.
+
+Compose also starts private PostgreSQL and API services with persistent database storage and applies migrations through a one-shot service before API startup. Neither database nor API exposes a host port. See the admin foundation guide before provisioning or recording real inventory; do not delete database volumes during upgrades.
 
 Review `deploy/nginx.conf.example` and integrate its proxy locations into your existing domain/TLS configuration. The example domain is a placeholder and the HTTP example is not production HTTPS configuration. Keep your current certificate management; do not replace it blindly. Test configuration with `nginx -t` before an authorized reload. Do not expose the app port publicly or introduce blanket HTML caching.
 
