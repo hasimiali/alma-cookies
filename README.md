@@ -32,14 +32,16 @@ At initial setup, `npm audit --omit=dev` reports zero production advisories. The
 
 ## Preview content and launch blockers
 
-**This is not a live commerce site.** All three collection records are explicitly labeled concepts, not verified products. Their images are original CSS illustrations, not Alma product photography or final packaging. The plain text brand treatment is temporary—not a recreation of the original script logo. Proposed brand copy is awaiting approval. No prices, ingredients, reviews, certifications, shipping promises, payment, or WhatsApp number have been invented.
+**This is not a live commerce site.** All three collection records are explicitly labeled concepts, not verified products. Main visuals now use locally hosted Pexels reference photos with Next.js responsive image optimization, not Alma product photography or final packaging. Every image is labeled as a reference. The plain text brand treatment is temporary—not a recreation of the original script logo. Proposed brand copy is awaiting approval. No prices, ingredients, reviews, certifications, shipping promises, payment, or WhatsApp number have been invented.
+
+Enable “Panduan foto” in the floating review controls to show shooting directions on each reference image. “Shot list & sumber” opens the full brief and attribution links. Source IDs, creator credits, license notes, and limitations are recorded in `public/references/SOURCES.md`; mapping and briefs live in `src/lib/photo-references.ts`. References demonstrate lighting/composition, not Alma's recipes or sizes. Gifting still requires real closed/open packaging images; team/journal placeholders are deliberately not replaced with stock people. Photo guidance uses a CSS checkbox toggle so it also works without client-side JavaScript.
 
 The interactive “Pilihan saya” feature is a local inspiration list, not a cart. It stores collection slugs in browser local storage, with no backend submission. Orders are deliberately not enabled. The only external contact destination is the Instagram account supplied by the user.
 
 Before launch:
 
 - Supply approved logo assets and real product/packaging/team photography.
-- Replace concept records in `src/lib/collections.ts` with verified products and adjust illustration components to use responsive images.
+- Replace concept records in `src/lib/collections.ts` with verified products and stock references with approved Alma photographs. Remove client-review guide controls when launching.
 - Confirm names, prices, weights, variants, ingredients, allergens, availability, storage, and delivery details.
 - Approve brand copy and confirm website language.
 - Confirm the ordering/payment flow before implementing a real cart or WhatsApp handoff.

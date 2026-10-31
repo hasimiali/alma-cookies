@@ -27,7 +27,7 @@ export const collections: Collection[] = [
     category: "jar",
     caption: "Teman untuk jeda yang manis.",
     description:
-      "Konsep tampilan kedua untuk koleksi toples. Ilustrasi bukan foto produk dan tidak mewakili rasa atau kemasan yang telah dikonfirmasi.",
+      "Konsep tampilan kedua untuk koleksi toples. Foto stok hanya referensi fotografi, bukan produk Alma dan tidak mewakili rasa atau kemasan yang telah dikonfirmasi.",
     tone: "cocoa",
   },
   {

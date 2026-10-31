@@ -42,7 +42,7 @@ export default async function CollectionPage({
           <div className={`detail-art tone-${item.tone}`}>
             <ProductArt tone={item.tone} />
             <span className="image-disclaimer">
-              ILUSTRASI KONSEP — BUKAN FOTO PRODUK
+              FOTO REFERENSI — BUKAN PRODUK ALMA
             </span>
           </div>
           <div className="detail-copy">

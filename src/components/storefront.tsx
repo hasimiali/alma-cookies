@@ -106,7 +106,7 @@ export function Header() {
         Langsung ke konten
       </a>
       <div className="preview-bar">
-        DESIGN PREVIEW <span>·</span> Ilustrasi & nama koleksi sementara. Belum
+        DESIGN PREVIEW <span>·</span> Foto referensi, bukan produk Alma. Belum
         menerima pesanan.
       </div>
       <header className="header">
@@ -268,7 +268,7 @@ const faqs = [
   ],
   [
     "Apakah koleksi dan harga sudah tersedia?",
-    "Nama koleksi dan ilustrasi pada preview ini adalah contoh tata letak, bukan katalog final. Nama produk, rasa, ukuran, harga, serta ketersediaan perlu dikonfirmasi oleh tim Alma.",
+    "Nama koleksi dan foto referensi pada preview ini adalah contoh tata letak, bukan katalog final atau produk Alma. Nama produk, rasa, ukuran, harga, serta ketersediaan perlu dikonfirmasi oleh tim Alma.",
   ],
   [
     "Bagaimana dengan pengiriman dan preorder?",
@@ -348,7 +348,7 @@ export function Storefront() {
           </div>
           <div className="hero-visual">
             <ProductArt hero />
-            <span className="visual-note">STUDI VISUAL / ILUSTRASI KONSEP</span>
+            <span className="visual-note">STUDI FOTO / BUKAN PRODUK ALMA</span>
             <div className="hero-index">
               <span>01 / 03</span>
               <span>THE ART OF SHARING</span>
@@ -411,7 +411,7 @@ export function Storefront() {
                   <span className="image-arrow" aria-hidden="true">
                     ↗
                   </span>
-                  <span className="image-disclaimer">ILUSTRASI KONSEP</span>
+                  <span className="image-disclaimer">FOTO REFERENSI</span>
                 </Link>
                 <div className="product-meta">
                   <span>
@@ -433,8 +433,8 @@ export function Storefront() {
             ))}
           </div>
           <p className="catalog-note">
-            Preview tata letak — nama, ilustrasi, dan format koleksi di atas
-            bukan katalog produk final.
+            Preview tata letak — nama, foto referensi, dan format koleksi di
+            atas bukan katalog produk final.
           </p>
         </section>
         <FeaturedCollection />
@@ -463,7 +463,7 @@ export function Storefront() {
               </button>
             </div>
             <span className="visual-note">
-              ILUSTRASI KONSEP · BUKAN KEMASAN FINAL
+              REFERENSI STYLING · BUKAN KEMASAN FINAL
             </span>
           </div>
           <Reveal className="gift-copy">

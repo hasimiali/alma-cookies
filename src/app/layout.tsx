@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { PhotoGuide } from "@/components/photo-guide";
 
 export const metadata: Metadata = {
   title: "Alma Cookies — Kebaikan kecil, untuk dibagikan",
@@ -13,7 +14,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        {children}
+        <PhotoGuide />
+      </body>
     </html>
   );
 }

@@ -10,6 +10,7 @@ import {
 } from "motion/react";
 import { collections } from "@/lib/collections";
 import { ProductArt } from "./product-art";
+import { ReferencePhoto } from "./reference-photo";
 
 export function BrandStrip() {
   return (
@@ -82,7 +83,7 @@ export function FeaturedCollection() {
           </Link>
         </div>
         <span className="stage-disclaimer">
-          ILUSTRASI KONSEP · DETAIL & HARGA MENYUSUL
+          FOTO REFERENSI · DETAIL & HARGA MENYUSUL
         </span>
       </div>
     </section>
@@ -131,7 +132,7 @@ export function InsideJar() {
           ALMA STUDY / {String(index + 1).padStart(2, "0")}
         </span>
         <span className="image-disclaimer">
-          STUDI ILUSTRASI — BUKAN FOTO PRODUK
+          FOTO REFERENSI — BUKAN PRODUK ALMA
         </span>
       </div>
       <div className="inside-copy">
@@ -157,7 +158,7 @@ export function InsideJar() {
           <p>{detail.copy}</p>
         </div>
         <p className="fine-print">
-          Eksplorasi visual konsep. Foto, tekstur, bahan, dan informasi produk
+          Eksplorasi foto referensi. Foto, tekstur, bahan, dan informasi produk
           asli akan ditambahkan setelah tersedia.
         </p>
       </div>
@@ -193,7 +194,16 @@ export function Ritual() {
           ["03", "Bagikan.", "Sisakan waktu untuk cerita.", "share"],
         ].map(([number, title, copy, scene]) => (
           <article key={number}>
-            <div className={`ritual-scene scene-${scene}`} aria-hidden="true">
+            <div className={`ritual-scene scene-${scene}`}>
+              <ReferencePhoto
+                photo={
+                  number === "01"
+                    ? "classic"
+                    : number === "02"
+                      ? "ritual"
+                      : "moment"
+                }
+              />
               <div className="ritual-plate" />
               <div className="ritual-cookie" />
               <div className="ritual-cookie second" />
@@ -220,7 +230,8 @@ export function SharingMoment() {
   return (
     <section className="sharing-moment" aria-labelledby="moment-title">
       <span className="eyebrow">06 / MAKE ROOM FOR A LITTLE JOY</span>
-      <div className="moment-composition" aria-hidden="true">
+      <div className="moment-composition">
+        <ReferencePhoto photo="moment" />
         <div className="moment-table" />
         <div className="moment-plate">
           <i />
@@ -247,7 +258,7 @@ export function SharingMoment() {
         </p>
       </div>
       <span className="moment-disclaimer">
-        KOMPOSISI ILUSTRASI / KONSEP EDITORIAL
+        FOTO SUASANA REFERENSI / BUKAN PRODUK ALMA
       </span>
     </section>
   );

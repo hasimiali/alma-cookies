@@ -30,6 +30,27 @@ test("catalog filters, saved selections, persistence and dialog keyboard handlin
   await expect(page.getByRole("dialog")).toContainText("Belum ada pilihan");
 });
 
+test("photo references load and client shooting guidance is available", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const photo = page.locator(".hero-visual img");
+  await expect(photo).toBeVisible();
+  await expect
+    .poll(() =>
+      photo.evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await page.getByRole("checkbox", { name: "Panduan foto" }).check();
+  await expect(page.locator(".hero-visual .photo-direction")).toBeVisible();
+  await page.getByRole("button", { name: "Shot list & sumber" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Lisa Fotios");
+  await expect(page.getByRole("dialog")).toContainText("TIM, TOKO & JOURNAL");
+  await page.keyboard.press("Escape");
+  await page.getByRole("checkbox", { name: "Panduan foto" }).uncheck();
+  await expect(page.locator(".hero-visual .photo-direction")).toBeHidden();
+});
+
 test("editorial chapters respond to collection and detail selection", async ({
   page,
 }) => {

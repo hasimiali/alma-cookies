@@ -1,0 +1,255 @@
+.reference-photo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  overflow: hidden;
+  background: #30271f;
+}
+.reference-image {
+  object-fit: cover;
+}
+.reference-badge {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  font-size: 8px;
+  line-height: 1.6;
+  letter-spacing: 0.05em;
+  padding: 6px 8px;
+  background: #171310e8;
+  color: #f5f0e7;
+  z-index: 3;
+}
+.photo-direction {
+  display: none;
+  position: absolute;
+  inset: auto 12px 48px;
+  padding: 16px;
+  background: #f5f0e7f5;
+  color: #261d17;
+  z-index: 6;
+  max-height: 70%;
+  overflow: auto;
+}
+.photo-direction > p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 10px;
+}
+.photo-credit {
+  display: block;
+  font-size: 10px;
+  margin-top: 12px;
+}
+.photo-guide-controls {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  background: #f5f0e7;
+  color: #261d17;
+  z-index: 40;
+  border: 1px solid #786858;
+  box-shadow: 0 4px 20px #0003;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+}
+.guide-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.guide-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #261d17;
+}
+.guide-source-trigger {
+  background: none;
+  border: 0;
+  border-left: 1px solid #8c7b68;
+  padding: 8px 0 8px 14px;
+  min-height: 44px;
+  font-size: 11px;
+}
+.photo-guide-sheet .sheet-top h2 {
+  font-size: 25px;
+  letter-spacing: -0.04em;
+}
+.guide-shot-list {
+  margin: 28px 0;
+}
+.guide-shot-list article {
+  padding: 22px 0;
+  border-bottom: 1px solid #c5b7a4;
+}
+.guide-shot-list h3 {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+}
+.guide-shot-list p {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 12px 0;
+  color: #6c5b4d;
+}
+.guide-shot-list a {
+  display: inline-block;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 8px 0;
+}
+.photo-guide-sheet > .fine-print {
+  margin-top: 20px;
+}
+.hero-visual .reference-photo:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #17131066, transparent 45%),
+    linear-gradient(0deg, #17131099, transparent 35%);
+  pointer-events: none;
+}
+.hero-visual .reference-badge {
+  bottom: 100px;
+}
+.product-image .image-disclaimer,
+.detail-art > .image-disclaimer,
+.inside-visual > .image-disclaimer {
+  display: none;
+}
+.featured-object {
+  inset: 30px 30px 160px;
+}
+.featured-caption {
+  bottom: 70px;
+}
+.stage-disclaimer {
+  bottom: 25px;
+}
+.featured-object .reference-image {
+  object-position: center;
+}
+.featured-object .reference-badge {
+  font-size: 7px;
+}
+.inside-visual .product-art {
+  height: 100%;
+}
+.inside-detail > .product-art {
+  transform: scale(1.3);
+}
+.inside-serve > .product-art {
+  transform: scale(1.12) translateY(-3%);
+}
+.inside-detail .reference-badge,
+.inside-serve .reference-badge {
+  display: none;
+}
+.ritual-scene > .reference-photo {
+  position: absolute;
+  inset: 0;
+}
+.ritual-scene > .reference-photo ~ * {
+  display: none;
+}
+.ritual-scene .reference-badge {
+  font-size: 6px;
+}
+.moment-composition > .reference-photo {
+  position: absolute;
+  inset: 0;
+}
+.moment-composition > .reference-photo ~ * {
+  display: none;
+}
+.moment-composition .reference-photo:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #171310e8, #17131088 45%, transparent);
+  pointer-events: none;
+}
+.sharing-moment {
+  color: #f5f0e7;
+}
+.sharing-moment .reference-badge {
+  left: auto;
+  right: 20px;
+  bottom: 20px;
+}
+.saved-art .reference-badge {
+  display: none;
+}
+.saved-art .reference-photo {
+  min-height: 124px;
+}
+.gifting .gift-art-frame {
+  overflow: hidden;
+}
+.moment-copy {
+  pointer-events: none;
+}
+.sharing-moment .moment-disclaimer {
+  max-width: 45%;
+  line-height: 1.6;
+}
+body:has(#photo-guide-toggle:checked) .photo-direction {
+  display: block;
+}
+body:has(#photo-guide-toggle:checked) .inside-visual > .product-art {
+  transform: none;
+}
+body:has(#photo-guide-toggle:checked) .saved-art .photo-direction {
+  display: none;
+}
+.footer {
+  padding-bottom: 95px;
+}
+@media (max-width: 760px) {
+  .photo-guide-controls {
+    bottom: 10px;
+    right: 10px;
+    left: 10px;
+    justify-content: space-between;
+    padding: 4px 12px;
+  }
+  .featured-object {
+    inset: 10px 20px 170px;
+  }
+  .photo-direction > p {
+    font-size: 11px;
+  }
+  .hero-visual .reference-badge {
+    bottom: 78px;
+    font-size: 7px;
+  }
+  .sharing-moment .reference-badge {
+    bottom: 55px;
+    left: 20px;
+    right: auto;
+    font-size: 7px;
+  }
+  .sharing-moment .moment-disclaimer {
+    max-width: 100%;
+  }
+  .moment-composition .reference-photo:after {
+    background: linear-gradient(180deg, #171310cc, #17131099 60%, #17131044);
+  }
+  .reference-badge {
+    font-size: 7px;
+  }
+  .ritual-scene .reference-badge {
+    font-size: 7px;
+  }
+}
