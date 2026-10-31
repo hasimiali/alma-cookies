@@ -13,15 +13,12 @@ export function ReferencePhoto({
     <div className={`reference-photo photo-${photo}`}>
       <Image
         src={`/references/${item.id}.jpg`}
-        alt={`Foto referensi stok, bukan produk Alma: ${item.alt}`}
+        alt={item.alt}
         fill
         sizes="(max-width: 760px) 100vw, 50vw"
         preload={priority}
         className="reference-image"
       />
-      <span className="reference-badge">
-        FOTO REFERENSI · BUKAN PRODUK ALMA
-      </span>
     </div>
   );
 }

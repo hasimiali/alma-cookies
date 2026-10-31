@@ -55,7 +55,7 @@ export function Hero() {
         >
           <Image
             src={`/references/${photo.id}.jpg`}
-            alt={`Foto referensi stok, bukan produk Alma: ${photo.alt}`}
+            alt={photo.alt}
             fill
             sizes="100vw"
             preload={index === 0}
@@ -90,9 +90,6 @@ export function Hero() {
             </button>
           ))}
         </div>
-        <span className="hero-reference">
-          FOTO REFERENSI · BUKAN PRODUK ALMA
-        </span>
         <div className="hero-gallery-navigation">
           <span
             className="hero-slide-status"

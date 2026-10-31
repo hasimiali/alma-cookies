@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Alma Cookies — Kebaikan kecil, untuk dibagikan",
   description:
-    "Preview desain Alma Cookies. Jelajahi konsep koleksi dan bingkisan dalam suasana yang lebih hangat dan personal.",
+    "Jelajahi koleksi dan inspirasi bingkisan Alma Cookies dalam suasana yang hangat dan personal.",
   robots: { index: false, follow: false },
 };
 

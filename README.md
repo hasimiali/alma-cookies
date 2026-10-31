@@ -1,5 +1,7 @@
 # Alma Cookies
 
+Visible “Foto referensi” badges and “Design preview” banners have been removed at the owner's request. Photos remain third-party stock assets, not verified Alma products; source credits and shooting guidance remain in `public/references/SOURCES.md` and `src/lib/photo-references.ts`. Collection concepts and unavailable business details remain identified; removing display labels does not make this a verified production catalog.
+
 A responsive Indonesian-first design preview built with Next.js App Router, TypeScript, Tailwind CSS, Motion, and Radix UI. Read `AGENTS.md` and `lastcrumb.com-design.md` for project directives and visual direction.
 
 The expanded homepage includes a full-width photographic hero, brand strip, collection grid, selectable featured collection, interactive “Inside the jar” study, serving ritual, gifting, photographic sharing moment, brand note, horizontal journal, FAQs, and closing footer. The hero uses a manual three-photo gallery (jar, texture, gifting), with keyboard-accessible controls, touch swiping, a slide status, and reduced-motion support—no automatic rotation. Its overlaid navigation becomes solid charcoal on scroll; product-page navigation stays solid. The ritual is a serving concept, not a manufacturing claim. Journal cards use labeled reference photos—not scraped Instagram posts, testimonials, or invented staff stories. Native horizontal scrolling, arrow controls, and reduced-motion support keep exploration accessible without scroll hijacking.

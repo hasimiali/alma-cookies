@@ -82,9 +82,7 @@ export function FeaturedCollection() {
             ↗
           </Link>
         </div>
-        <span className="stage-disclaimer">
-          FOTO REFERENSI · DETAIL & HARGA MENYUSUL
-        </span>
+        <span className="stage-disclaimer">DETAIL & HARGA MENYUSUL</span>
       </div>
     </section>
   );
@@ -135,9 +133,6 @@ export function InsideJar() {
         <span className="inside-coordinate">
           ALMA STUDY / {String(index + 1).padStart(2, "0")}
         </span>
-        <span className="image-disclaimer">
-          FOTO REFERENSI — BUKAN PRODUK ALMA
-        </span>
       </div>
       <div className="inside-copy">
         <span className="eyebrow">03 / INSIDE THE JAR</span>
@@ -161,10 +156,6 @@ export function InsideJar() {
           <h3>{detail.title}</h3>
           <p>{detail.copy}</p>
         </div>
-        <p className="fine-print">
-          Eksplorasi foto referensi. Foto, tekstur, bahan, dan informasi produk
-          asli akan ditambahkan setelah tersedia.
-        </p>
       </div>
     </section>
   );
@@ -261,9 +252,7 @@ export function SharingMoment() {
           Ada cerita yang lebih manis di meja.
         </p>
       </div>
-      <span className="moment-disclaimer">
-        FOTO SUASANA REFERENSI / BUKAN PRODUK ALMA
-      </span>
+      <span className="moment-disclaimer">SEDIKIT MANIS. BANYAK MAKNA.</span>
     </section>
   );
 }
@@ -272,7 +261,7 @@ const journal = [
   {
     number: "01",
     title: "Sebelum disajikan.",
-    caption: "Referensi momen mengambil cookies dari toples.",
+    caption: "Mulai dari satu toples, nikmati momen kecilnya.",
     photo: "take" as const,
     scene: "people",
     tag: "THE PEOPLE",

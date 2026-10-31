@@ -76,6 +76,12 @@ test("contextual photos load without decorative stars or guide controls", async 
     page.getByRole("checkbox", { name: "Panduan foto" }),
   ).toHaveCount(0);
   await expect(page.locator("body")).not.toContainText("✳");
+  await expect(page.locator("body")).not.toContainText(
+    /foto referensi|design preview/i,
+  );
+  await expect(
+    page.locator(".preview-bar, .reference-badge, .hero-reference"),
+  ).toHaveCount(0);
   await expect(page.locator(".featured-object img")).toHaveAttribute(
     "alt",
     /Toples kaca/,
@@ -141,7 +147,7 @@ test("product routes, FAQ and layout work with reduced motion", async ({
   await page.getByRole("button", { name: "Bagaimana cara memesan?" }).click();
   await expect(
     page.getByRole("region", { name: "Bagaimana cara memesan?" }),
-  ).toContainText("belum menerima transaksi");
+  ).toContainText("tidak menerima pembayaran");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

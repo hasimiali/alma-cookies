@@ -114,10 +114,6 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
       <a className="skip-link" href="#main">
         Langsung ke konten
       </a>
-      <div className="preview-bar">
-        DESIGN PREVIEW <span>·</span> Foto referensi, bukan produk Alma. Belum
-        menerima pesanan.
-      </div>
       <header
         className={`header${overlay ? " header-overlay" : ""}${scrolled ? " header-scrolled" : ""}`}
       >
@@ -275,11 +271,11 @@ export function SaveButton({ slug }: { slug: string }) {
 const faqs = [
   [
     "Bagaimana cara memesan?",
-    "Website ini masih berupa preview desain dan belum menerima transaksi. Untuk informasi terbaru mengenai produk dan cara pemesanan, kunjungi akun Instagram resmi @alma.cookies.",
+    "Untuk informasi produk dan cara pemesanan, kunjungi akun Instagram resmi @alma.cookies. Website ini tidak menerima pembayaran atau mengonfirmasi pesanan.",
   ],
   [
     "Apakah koleksi dan harga sudah tersedia?",
-    "Nama koleksi dan foto referensi pada preview ini adalah contoh tata letak, bukan katalog final atau produk Alma. Nama produk, rasa, ukuran, harga, serta ketersediaan perlu dikonfirmasi oleh tim Alma.",
+    "Koleksi masih berupa konsep, bukan katalog final. Nama produk, rasa, ukuran, harga, serta ketersediaan perlu dikonfirmasi oleh tim Alma.",
   ],
   [
     "Bagaimana dengan pengiriman dan preorder?",
@@ -317,7 +313,6 @@ export function Footer() {
         <Brand />
         <span>© {new Date().getFullYear()} Alma Cookies</span>
         <Link href="/#informasi">Informasi pemesanan ↗</Link>
-        <span className="preview-label">Design preview — bukan toko aktif</span>
       </div>
     </footer>
   );
@@ -384,7 +379,6 @@ export function Storefront() {
                   <span className="image-arrow" aria-hidden="true">
                     ↗
                   </span>
-                  <span className="image-disclaimer">FOTO REFERENSI</span>
                 </Link>
                 <div className="product-meta">
                   <span>
@@ -406,8 +400,8 @@ export function Storefront() {
             ))}
           </div>
           <p className="catalog-note">
-            Preview tata letak — nama, foto referensi, dan format koleksi di
-            atas bukan katalog produk final.
+            Koleksi masih berupa konsep. Informasi produk dan ketersediaan
+            mengikuti konfirmasi tim Alma.
           </p>
         </section>
         <FeaturedCollection />
@@ -435,9 +429,6 @@ export function Storefront() {
                 02 / Detail toples
               </button>
             </div>
-            <span className="visual-note">
-              REFERENSI STYLING · BUKAN KEMASAN FINAL
-            </span>
           </div>
           <Reveal className="gift-copy">
             <span className="eyebrow">05 / BETTER WHEN SHARED</span>

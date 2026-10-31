@@ -41,9 +41,6 @@ export default async function CollectionPage({
         <div className="detail-grid">
           <div className={`detail-art tone-${item.tone}`}>
             <ProductArt tone={item.tone} />
-            <span className="image-disclaimer">
-              FOTO REFERENSI — BUKAN PRODUK ALMA
-            </span>
           </div>
           <div className="detail-copy">
             <span className="eyebrow">ALMA / CONCEPT Nº {item.number}</span>
@@ -70,7 +67,7 @@ export default async function CollectionPage({
             <SaveButton slug={slug} />
             <p className="fine-print">
               Menyimpan pilihan tidak membuat pesanan. Tidak ada pembayaran atau
-              checkout pada preview ini.
+              checkout di website ini.
             </p>
             <a
               className="text-link"

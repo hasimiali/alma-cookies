@@ -161,6 +161,8 @@ Use uppercase explicitly for short utility labels; weight and letter spacing alo
 
 ## 5. Photography and Art Direction
 
+Owner-requested presentation update: remove all visible “Foto referensi” and “Design preview” banners/badges, including the hero disclosure. This supersedes earlier instructions below to display reference labels. Keep stock provenance in documentation, use descriptive alt text without branding stock products as Alma, and retain concept/availability information where business details are unconfirmed.
+
 **Photography supplies the richness; the interface stays quiet.**
 
 - Photograph actual Alma cookies, jars, and hampers rather than generic oversized soft cookies.

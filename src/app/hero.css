@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   min-height: 660px;
-  height: min(850px, calc(100svh - 33px));
+  height: min(850px, 100svh);
   margin-top: -100px;
   padding: 145px var(--gutter) 120px;
   overflow: hidden;
@@ -142,7 +142,7 @@
   .hero.hero-gallery {
     margin-top: -80px;
     min-height: 640px;
-    height: calc(100svh - 48px);
+    height: 100svh;
     max-height: 850px;
     padding: 155px var(--gutter) 140px;
     align-items: flex-end;
