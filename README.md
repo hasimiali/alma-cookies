@@ -1,12 +1,21 @@
 # Alma Cookies
 
+## Repository layout
+
+- `fe/`: Next.js storefront, browser-local configurator, photography guide, and frontend tests.
+- `be/`: private operational API (implementation in progress).
+- `docs/`: operational architecture and setup documentation.
+- `deploy/`: existing Nginx integration examples; no live services are changed.
+
+Frontend commands below run from `fe/` (`cd fe` first). Docker Compose runs from the repository root and builds `fe/Dockerfile` with `fe/` as its context. Source, public asset, and test paths in the storefront notes below are relative to `fe/`.
+
 ## Photography production guide
 
 The lower-right “Panduan foto” link opens `/panduan-foto`, a dedicated Indonesian shooting guide with current website photo examples, credits, hero composition mockup, interactive jar/parcel SVG mockups shared with the configurator, camera/lighting recommendations, shot lists, compositing options, file naming, delivery specifications, and approval checklist. Examples are explicitly identified on the guide, without reintroducing stock badges on the storefront. The link hides while dialogs are open and on the guide itself. The guide does not save or modify customer recipes. Final assets/catalog still require Alma approval and frontend asset integration.
 
 ## Custom jar and parcel configurator
 
-`/#racik` provides a local-only interactive prototype. One cookie type is allowed per jar. Parcel jar types/counts are fixed by typed fixtures in `src/lib/configurator.ts`; shoppers choose the cookie for each slot, not the parcel structure. Future admin/backend catalog integration is deferred to a separately authorized repository; no backend, admin editor, order API, or payment integration is included here.
+`/#racik` provides a local-only interactive prototype. One cookie type is allowed per jar. Parcel jar types/counts are fixed by typed fixtures in `src/lib/configurator.ts`; shoppers choose the cookie for each slot, not the parcel structure. Backend integration is being developed in `be/` within this repository; customer ordering and payments remain deferred.
 
 All configurator options are explicitly named examples, with SVG simulation rather than claims about real Alma packaging or recipes. No price, weight, or availability is invented. Replace fixtures with verified catalog data and provide consistent jar/contents assets for photographic rendering later.
 
