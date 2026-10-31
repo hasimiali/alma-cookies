@@ -39,12 +39,12 @@ test("private admin can receive inventory and logout", async ({ page }) => {
   await page.getByLabel("Kata sandi").fill(process.env.TEST_ADMIN_PASSWORD!);
   await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Persediaan Alma" }),
+    page.getByRole("heading", { name: "Ringkasan", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Master", exact: true }).click();
-  const itemForm = page
-    .locator("article")
-    .filter({ has: page.getByRole("heading", { name: "Bahan / kemasan" }) });
+  await page.goto("/admin/bahan");
+  const itemForm = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Tambah barang", exact: true }),
+  });
   const sku = `browser-${test.info().project.name}-${Date.now()}`;
   await itemForm.getByLabel("SKU", { exact: true }).fill(sku);
   await itemForm.getByLabel("Nama barang").fill(sku);
@@ -53,7 +53,7 @@ test("private admin can receive inventory and logout", async ({ page }) => {
     .selectOption({ label: "g" });
   await itemForm.getByRole("button", { name: "Tambah barang" }).click();
   await expect(page.getByRole("status")).toContainText("Data tersimpan");
-  await page.getByRole("button", { name: "Penerimaan", exact: true }).click();
+  await page.goto("/admin/penerimaan");
   await page.getByLabel("Jenis transaksi").selectOption("OPENING");
   await page
     .getByRole("combobox", { name: "Barang", exact: true })
@@ -65,18 +65,32 @@ test("private admin can receive inventory and logout", async ({ page }) => {
   await page
     .getByLabel("Referensi nota / hitung fisik")
     .fill("Browser test only");
-  await page.getByRole("button", { name: "Simpan stok masuk" }).click();
+  await page
+    .getByRole("button", { name: "Periksa stok masuk", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Simpan stok masuk" })
+    .click();
   await expect(
     page.getByRole("cell", { name: `${sku} / ${sku}`, exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Stok", exact: true }).click();
-  await expect(page.getByRole("row").filter({ hasText: sku })).toContainText(
-    "250.125 g",
-  );
-  await page.getByRole("button", { name: "Audit", exact: true }).click();
+  await page.goto("/admin/persediaan");
+  await expect(
+    page
+      .locator(
+        test.info().project.name === "mobile"
+          ? ".admin-stock-cards article"
+          : "tbody tr",
+      )
+      .filter({ hasText: sku }),
+  ).toContainText("250.125 g");
+  await page.goto("/admin/audit");
   await expect(
     page.getByText("STOCK_OPENING", { exact: true }).first(),
   ).toBeVisible();
+  if (test.info().project.name === "mobile")
+    await page.getByRole("button", { name: "Buka navigasi admin" }).click();
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Masuk admin" }),

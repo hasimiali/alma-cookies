@@ -15,7 +15,7 @@ test('real PostgreSQL: authorization, origin, decimal stock, duplicate protectio
   const admin = await db.admin.create({ data: { email, passwordHash: passwordHash(password) } });
   let cookie = '';
   async function call(path: string, body?: unknown, authenticated = true, requestOrigin = origin) {
-    return fetch(`http://127.0.0.1:4000/api/admin/${path}`, {
+    return fetch(`${process.env.API_TEST_URL ?? 'http://127.0.0.1:4000'}/api/admin/${path}`, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { 'Content-Type': 'application/json', Origin: requestOrigin, ...(authenticated ? { Cookie: cookie } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -23,6 +23,7 @@ test('real PostgreSQL: authorization, origin, decimal stock, duplicate protectio
   }
   try {
     assert.equal((await call('inventory', undefined, false)).status, 401);
+    assert.equal((await call('dashboard', undefined, false)).status, 401);
     assert.equal((await call('stock', {}, false)).status, 401);
     assert.equal((await call('auth/login', { email, password }, false, 'https://evil.invalid')).status, 403);
     assert.equal((await call('auth/login', { email, password: 'wrong' }, false)).status, 401);
@@ -31,6 +32,12 @@ test('real PostgreSQL: authorization, origin, decimal stock, duplicate protectio
     assert.match(login.headers.get('set-cookie')!, /HttpOnly/i);
     cookie = login.headers.get('set-cookie')!.split(';')[0];
     assert.equal((await call('auth/me')).status, 200);
+    const dashboard = await call('dashboard');
+    assert.equal(dashboard.status, 200);
+    const summary = await dashboard.json();
+    assert.equal(typeof summary.expiringCount, 'number');
+    assert.equal(typeof summary.expiredCount, 'number');
+    assert.ok(Array.isArray(summary.expiring));
     const session = await db.session.findFirstOrThrow({ where: { adminId: admin.id } });
     assert.notEqual(session.tokenHash, cookie.split('=')[1]);
     let unit = await db.unit.findUnique({ where: { code: 'g' } });

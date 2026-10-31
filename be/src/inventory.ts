@@ -8,6 +8,19 @@ import { itemSchema, stockSchema, supplierSchema, unitSchema } from './validatio
 @UseGuards(AdminGuard)
 export class InventoryController {
   constructor(private readonly db: Database) {}
+  @Get('dashboard')
+  async dashboard() {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const until = new Date(today);
+    until.setUTCDate(until.getUTCDate() + 30);
+    const [expiringCount, expiredCount, expiring] = await this.db.$transaction([
+      this.db.stockEntry.count({ where: { expiresAt: { gte: today, lte: until } } }),
+      this.db.stockEntry.count({ where: { expiresAt: { lt: today } } }),
+      this.db.stockEntry.findMany({ where: { expiresAt: { lte: until } }, include: { item: { include: { unit: true } } }, orderBy: { expiresAt: 'asc' }, take: 8 }),
+    ]);
+    return { expiringCount, expiredCount, expiring };
+  }
   @Get('inventory')
   async inventory() {
     const [units, suppliers, items, totals, entries] = await this.db.$transaction([

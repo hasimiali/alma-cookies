@@ -11,6 +11,8 @@ Frontend commands below run from `fe/` (`cd fe` first). Backend commands run fro
 
 ## Admin operations — phase 1
 
+The admin workspace opens with a summary dashboard and responsive sidebar. Separate pages cover inventory search/filtering, receipts/opening stock with a pre-save review, materials/packaging, suppliers, units, and audit. Summary cards use real registered-item counts, zero incoming balances, recent activity, and recorded batch expiry dates—not simulated sales/profit. Expiry information is not a statement of remaining physical stock. Rebuild and restart the backend to load the new `/api/admin/dashboard` endpoint; no new database migration is needed for this UI revision.
+
 `/admin` provides private login/logout, base units, suppliers, materials/packaging, purchase receipts, opening stock, batches/expiry, and audit history. Backend authorization protects every data request; no public registration or production seed credentials exist. Read [`docs/admin-foundation.md`](docs/admin-foundation.md) for setup, private admin provisioning, security, API, tests, and current limitations. Recipes, production, packing, parcels, orders, and profit reports are not yet implemented. Customer configurator data remains browser-local.
 
 ## Photography production guide

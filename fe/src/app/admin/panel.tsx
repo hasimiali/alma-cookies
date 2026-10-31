@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 
 type Unit = { id: string; code: string; name: string };
 type Supplier = { id: string; name: string; contact?: string };
@@ -24,6 +26,7 @@ type Entry = {
   occurredAt: string;
   expiresAt?: string;
   reference: string;
+  supplier?: Supplier;
 };
 type Inventory = {
   units: Unit[];
@@ -38,70 +41,232 @@ type Audit = {
   entityId: string;
   createdAt: string;
 };
+type Summary = {
+  expiringCount: number;
+  expiredCount: number;
+  expiring: Entry[];
+};
 const empty: Inventory = { units: [], suppliers: [], items: [], entries: [] };
+const navigation = [
+  ["", "Ringkasan", "grid"],
+  ["persediaan", "Persediaan", "box"],
+  ["penerimaan", "Penerimaan stok", "receipt"],
+  ["bahan", "Bahan & kemasan", "box"],
+  ["supplier", "Supplier", "people"],
+  ["satuan", "Satuan", "unit"],
+  ["audit", "Aktivitas audit", "history"],
+];
+const actionNames: Record<string, string> = {
+  LOGIN: "Admin masuk",
+  LOGOUT: "Admin keluar",
+  CREATE_ITEM: "Barang ditambahkan",
+  CREATE_UNIT: "Satuan ditambahkan",
+  CREATE_SUPPLIER: "Supplier ditambahkan",
+  STOCK_OPENING: "Saldo awal dicatat",
+  STOCK_RECEIPT: "Pembelian diterima",
+  PROVISION_ADMIN: "Akun admin dibuat",
+};
+function Icon({ name = "grid" }: { name?: string }) {
+  const paths: Record<string, string> = {
+    grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    box: "m3 7 9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10",
+    receipt: "M5 3h14v18l-3-2-4 2-4-2-3 2z M8 7h8 M8 11h8 M8 15h4",
+    people:
+      "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M17 4a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4",
+    unit: "M4 4h16v16H4z M8 4v5 M12 4v3 M16 4v5",
+    history: "M3 12a9 9 0 1 0 3-7 M3 3v5h5 M12 7v5l3 2",
+  };
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+function money(value: string) {
+  const [whole, fraction] = value.split(".");
+  return `Rp ${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}${fraction ? `,${fraction.padEnd(2, "0")}` : ""}`;
+}
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
 async function api(path: string, body?: unknown) {
-  const res = await fetch(`/api/admin/${path}`, {
+  const response = await fetch(`/api/admin/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers:
       body === undefined ? undefined : { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
-  const data = await res.json();
-  if (!res.ok)
-    throw new Error(
-      res.status === 401
+  const data = await response.json();
+  if (!response.ok)
+    throw new ApiError(
+      response.status === 401
         ? "Sesi tidak tersedia. Silakan masuk kembali."
         : (data.message ?? "Permintaan gagal"),
+      response.status,
     );
   return data;
 }
-function values(event: FormEvent<HTMLFormElement>) {
-  return Object.fromEntries(
-    [...new FormData(event.currentTarget)].filter(([, value]) => value !== ""),
+const formValues = (form: HTMLFormElement) =>
+  Object.fromEntries(
+    [...new FormData(form)].filter(([, value]) => value !== ""),
   );
-}
+
 export function AdminPanel() {
-  const [auth, setAuth] = useState<"checking" | "login" | "ready">("checking");
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const section = pathname.split("/")[2] ?? "";
+  const title = navigation.find(([path]) => path === section)?.[1] ?? "Admin";
+  const [auth, setAuth] = useState<"checking" | "login" | "ready" | "error">(
+    "checking",
+  );
   const [email, setEmail] = useState("");
   const [inventory, setInventory] = useState<Inventory>(empty);
   const [audit, setAudit] = useState<Audit[]>([]);
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summaryError, setSummaryError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState("Stok");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("ALL");
+  const [kindOverride, setKindOverride] = useState<string | null>(null);
+  const kind =
+    kindOverride ?? (params.get("jenis") === "OPENING" ? "OPENING" : "RECEIPT");
+  const [itemId, setItemId] = useState("");
+  const [review, setReview] = useState<{
+    form: HTMLFormElement;
+    body: Record<string, FormDataEntryValue>;
+  } | null>(null);
+  const zeroItems = inventory.items.filter(
+    (item) => Number(item.quantity) === 0,
+  );
+  const filtered = inventory.items.filter(
+    (item) =>
+      `${item.name} ${item.sku}`.toLowerCase().includes(search.toLowerCase()) &&
+      (filter === "ALL" ||
+        (filter === "ZERO"
+          ? Number(item.quantity) === 0
+          : item.kind === filter)),
+  );
+  const selected = inventory.items.find((item) => item.id === itemId);
+  function clearPrivateData() {
+    setInventory(empty);
+    setAudit([]);
+    setSummary(null);
+    setReview(null);
+    setMobileOpen(false);
+  }
+  function failed(error: unknown) {
+    if (error instanceof ApiError && error.status === 401) {
+      clearPrivateData();
+      setAuth("login");
+    }
+    setMessage(
+      error instanceof Error
+        ? error.message
+        : "Permintaan gagal. Silakan coba lagi.",
+    );
+  }
   async function refresh() {
     const [data, history] = await Promise.all([api("inventory"), api("audit")]);
     setInventory(data);
     setAudit(history);
+    try {
+      setSummary(await api("dashboard"));
+      setSummaryError("");
+    } catch (error) {
+      setSummary(null);
+      setSummaryError(
+        "Informasi kedaluwarsa gagal dimuat. Muat ulang; pastikan backend sudah dibangun ulang.",
+      );
+      if (error instanceof ApiError && error.status === 401) throw error;
+    }
+  }
+  async function initialize() {
+    setAuth("checking");
+    try {
+      const me = await api("auth/me");
+      setEmail(me.email);
+      await refresh();
+      setAuth("ready");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        clearPrivateData();
+        setAuth("login");
+      } else {
+        setAuth("error");
+        failed(error);
+      }
+    }
   }
   useEffect(() => {
-    let active = true;
-    api("auth/me")
-      .then(async (me) => {
-        if (!active) return;
-        setEmail(me.email);
-        await refresh();
-        if (active) setAuth("ready");
-      })
-      .catch(() => {
-        if (active) setAuth("login");
-      });
-    return () => {
-      active = false;
-    };
+    void Promise.resolve().then(
+      initialize,
+    ); /* Initial session check only; backend checks every data request. */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const body = values(event);
+    const body = formValues(event.currentTarget);
     setBusy(true);
     setMessage("");
+    setKindOverride(null);
     try {
       const me = await api("auth/login", body);
       setEmail(me.email);
       await refresh();
       setAuth("ready");
     } catch (error) {
-      setMessage((error as Error).message);
+      failed(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function persist(
+    form: HTMLFormElement,
+    body: Record<string, FormDataEntryValue>,
+    path: string,
+  ) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await api(path, body);
+      form.reset();
+      setReview(null);
+      if (path === "stock") {
+        (form.elements.namedItem("requestId") as HTMLInputElement).value =
+          crypto.randomUUID();
+        setItemId("");
+      }
+      setMessage("Data tersimpan.");
+      try {
+        await refresh();
+        setMessage("Data tersimpan. Saldo dan audit diperbarui.");
+      } catch (error) {
+        failed(error);
+        setMessage(
+          "Data sudah tersimpan, tetapi daftar gagal diperbarui. Jangan kirim ulang. Muat ulang atau masuk kembali.",
+        );
+      }
+    } catch (error) {
+      failed(error);
     } finally {
       setBusy(false);
     }
@@ -109,397 +274,901 @@ export function AdminPanel() {
   async function save(event: FormEvent<HTMLFormElement>, path: string) {
     event.preventDefault();
     const form = event.currentTarget;
-    const body = values(event);
+    const body = formValues(form);
+    if (path === "stock") {
+      setReview({ form, body });
+      return;
+    }
+    await persist(form, body, path);
+  }
+  async function logout() {
     setBusy(true);
-    setMessage("");
     try {
-      await api(path, body);
-      form.reset();
-      if (path === "stock") {
-        const field = form.elements.namedItem("requestId") as HTMLInputElement;
-        field.value = crypto.randomUUID();
-      }
-      await refresh();
-      setMessage("Data tersimpan. Saldo dan audit diperbarui.");
+      await api("auth/logout", {});
+      clearPrivateData();
+      setAuth("login");
+      setMessage("Anda telah keluar.");
     } catch (error) {
-      setMessage((error as Error).message);
+      failed(error);
     } finally {
       setBusy(false);
     }
   }
-  return (
-    <main className="admin-shell">
-      <header>
-        <Link href="/">Alma Cookies</Link>
-        <span>Operasional / Admin</span>
-      </header>
-      <p className="admin-notice">
-        Tahap 1: master dan stok masuk. Produksi, packing, parcel, pesanan,
-        serta laporan laba belum tersedia. Tidak ada data bisnis contoh.
-      </p>
-      <div role="status" aria-live="polite" className="admin-message">
-        {message}
-      </div>
-      {auth === "checking" ? (
-        <p>Memeriksa sesi…</p>
-      ) : auth === "login" ? (
-        <section className="admin-login">
-          <h1>Masuk admin</h1>
-          <p>Akun disediakan secara privat. Tidak ada pendaftaran publik.</p>
-          <form onSubmit={login}>
-            <label>
-              Email
-              <input
-                name="email"
-                type="email"
-                autoComplete="username"
-                required
-                maxLength={254}
-              />
-            </label>
-            <label>
-              Kata sandi
-              <input
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                maxLength={256}
-              />
-            </label>
-            <button disabled={busy}>{busy ? "Memproses…" : "Masuk"}</button>
-          </form>
-        </section>
-      ) : (
-        <>
-          <div className="admin-top">
-            <h1>Persediaan Alma</h1>
-            <p>{email}</p>
-            <button
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await api("auth/logout", {});
-                  setInventory(empty);
-                  setAudit([]);
-                  setAuth("login");
-                  setMessage("Anda telah keluar.");
-                } catch (error) {
-                  setMessage((error as Error).message);
-                } finally {
-                  setBusy(false);
-                }
+  const sidebar = (
+    <>
+      <Link href="/" className="admin-brand">
+        Alma Cookies<span>ADMIN OPERASIONAL</span>
+      </Link>
+      <p className="admin-nav-label">WORKSPACE</p>
+      <nav aria-label="Modul admin">
+        {navigation.map(([path, label, icon], index) => (
+          <div key={path}>
+            {index === 3 && <p className="admin-nav-label">MASTER DATA</p>}
+            {index === 6 && <p className="admin-nav-label">PENELUSURAN</p>}
+            <Link
+              href={`/admin${path ? `/${path}` : ""}`}
+              aria-current={section === path ? "page" : undefined}
+              onClick={() => {
+                setMobileOpen(false);
+                setMessage("");
               }}
             >
-              Keluar
-            </button>
+              <Icon name={icon} />
+              {label}
+            </Link>
           </div>
-          <nav aria-label="Modul admin">
-            {["Stok", "Master", "Penerimaan", "Audit"].map((name) => (
+        ))}
+      </nav>
+      <footer className="admin-account">
+        <span className="admin-avatar">{email.slice(0, 1).toUpperCase()}</span>
+        <div>
+          <strong>Administrator</strong>
+          <span>{email}</span>
+        </div>
+        <button onClick={logout} disabled={busy}>
+          Keluar
+        </button>
+      </footer>
+    </>
+  );
+  return (
+    <div
+      className={`admin-shell ${auth === "ready" ? "is-authenticated" : ""}`}
+    >
+      {auth === "ready" && <aside className="admin-sidebar">{sidebar}</aside>}
+      <main className="admin-main" id="admin-content">
+        <header className="admin-toolbar">
+          {auth === "ready" ? (
+            <>
+              <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+                <Dialog.Trigger
+                  className="admin-menu-button"
+                  aria-label="Buka navigasi admin"
+                >
+                  ☰
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="admin-drawer-overlay" />
+                  <Dialog.Content className="admin-drawer">
+                    <Dialog.Title className="admin-sr-only">
+                      Navigasi admin
+                    </Dialog.Title>
+                    <Dialog.Description className="admin-sr-only">
+                      Pilih halaman operasional Alma.
+                    </Dialog.Description>
+                    <Dialog.Close
+                      className="admin-drawer-close"
+                      aria-label="Tutup navigasi admin"
+                    >
+                      ×
+                    </Dialog.Close>
+                    {sidebar}
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+              <span>
+                Workspace <span aria-hidden="true">/</span>{" "}
+                <strong>{title}</strong>
+              </span>
               <button
-                key={name}
-                aria-current={tab === name ? "page" : undefined}
-                onClick={() => setTab(name)}
+                className="admin-refresh"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await refresh();
+                    setMessage("Data diperbarui.");
+                  } catch (error) {
+                    failed(error);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
               >
-                {name}
+                Muat ulang
               </button>
-            ))}
-          </nav>
-          {tab === "Stok" && (
-            <section>
-              <h2>Saldo bahan & kemasan</h2>
-              <p>
-                Jumlah dalam satuan dasar: gram untuk bahan, pcs untuk kemasan.
-                Nilai di bawah adalah akumulasi biaya stok masuk, bukan laba
-                atau valuasi HPP.
-              </p>
-              {!inventory.items.length ? (
-                <p>
-                  Belum ada barang. Tambahkan satuan dan barang pada Master.
-                </p>
-              ) : (
-                <div className="admin-table">
-                  <table>
-                    <caption>Saldo stok masuk</caption>
-                    <thead>
-                      <tr>
-                        <th>SKU / Barang</th>
-                        <th>Jenis</th>
-                        <th>Jumlah</th>
-                        <th>Biaya masuk (Rp)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {inventory.items.map((item) => (
-                        <tr key={item.id}>
-                          <td>
-                            {item.sku} / {item.name}
-                          </td>
-                          <td>
-                            {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
-                          </td>
-                          <td>
-                            {item.quantity} {item.unit.code}
-                          </td>
-                          <td>{item.incomingCost}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+            </>
+          ) : (
+            <>
+              <Link href="/">Alma Cookies</Link>
+              <span>Akses privat</span>
+            </>
           )}
-          {tab === "Master" && (
-            <section>
-              <h2>Master persediaan</h2>
-              <div className="admin-grid">
-                <article>
-                  <h3>Satuan dasar</h3>
-                  <ul>
-                    {inventory.units.map((u) => (
-                      <li key={u.id}>
-                        {u.code} — {u.name}
-                      </li>
-                    ))}
-                  </ul>
-                  <form onSubmit={(e) => save(e, "units")}>
-                    <label>
-                      Kode
-                      <select name="code">
-                        <option value="g">g</option>
-                        <option value="pcs">pcs</option>
-                      </select>
-                    </label>
-                    <label>
-                      Nama
-                      <input name="name" required maxLength={160} />
-                    </label>
-                    <label>
-                      Dimensi
-                      <select name="dimension">
-                        <option value="MASS">Massa (g)</option>
-                        <option value="COUNT">Jumlah (pcs)</option>
-                      </select>
-                    </label>
-                    <button disabled={busy}>Tambah satuan</button>
-                  </form>
-                </article>
-                <article>
-                  <h3>Supplier</h3>
-                  <ul>
-                    {inventory.suppliers.map((s) => (
-                      <li key={s.id}>
-                        {s.name}
-                        {s.contact ? ` — ${s.contact}` : ""}
-                      </li>
-                    ))}
-                  </ul>
-                  <form onSubmit={(e) => save(e, "suppliers")}>
-                    <label>
-                      Nama supplier
-                      <input name="name" required maxLength={160} />
-                    </label>
-                    <label>
-                      Kontak
-                      <input name="contact" maxLength={500} />
-                    </label>
-                    <button disabled={busy}>Tambah supplier</button>
-                  </form>
-                </article>
-                <article>
-                  <h3>Bahan / kemasan</h3>
-                  <form onSubmit={(e) => save(e, "items")}>
-                    <label>
-                      SKU
-                      <input name="sku" required maxLength={160} />
-                    </label>
-                    <label>
-                      Nama barang
-                      <input name="name" required maxLength={160} />
-                    </label>
-                    <label>
-                      Jenis
-                      <select name="kind">
-                        <option value="MATERIAL">Bahan (gram)</option>
-                        <option value="PACKAGING">Kemasan (pcs)</option>
-                      </select>
-                    </label>
-                    <label>
-                      Satuan
-                      <select name="unitId" required defaultValue="">
-                        <option value="" disabled>
-                          Pilih satuan
-                        </option>
-                        {inventory.units.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.code}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <button disabled={busy || !inventory.units.length}>
-                      Tambah barang
-                    </button>
-                  </form>
-                </article>
-              </div>
+        </header>
+        <div className="admin-content">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`admin-message ${message ? "has-message" : ""}`}
+          >
+            {message}
+          </div>
+          {auth === "checking" ? (
+            <p className="admin-empty">Memeriksa sesi dan memuat workspace…</p>
+          ) : auth === "error" ? (
+            <section className="admin-login">
+              <h1>Workspace belum tersedia</h1>
+              <p>Periksa koneksi backend, lalu coba kembali.</p>
+              <button onClick={initialize}>Coba lagi</button>
             </section>
-          )}
-          {tab === "Penerimaan" && (
-            <section>
-              <h2>Penerimaan & saldo awal</h2>
+          ) : auth === "login" ? (
+            <section className="admin-login">
+              <span className="admin-eyebrow">ALMA / WORKSPACE</span>
+              <h1>Masuk admin</h1>
               <p>
-                Gunakan satu baris per barang/batch. Biaya adalah nilai seluruh
-                batch dalam rupiah, bukan harga per gram. Catatan bersifat
-                permanen; periksa sebelum menyimpan. Konversikan kg ke gram
-                sebelum input.
+                Akun disediakan secara privat. Tidak ada pendaftaran publik.
               </p>
-              <form
-                className="admin-stock-form"
-                onSubmit={(e) => save(e, "stock")}
-              >
-                <input
-                  type="hidden"
-                  name="requestId"
-                  defaultValue={crypto.randomUUID()}
-                />
+              <form onSubmit={login}>
                 <label>
-                  Jenis transaksi
-                  <select name="kind">
-                    <option value="RECEIPT">Penerimaan pembelian</option>
-                    <option value="OPENING">Saldo awal</option>
-                  </select>
-                </label>
-                <label>
-                  Barang
-                  <select name="itemId" defaultValue="" required>
-                    <option value="" disabled>
-                      Pilih barang
-                    </option>
-                    {inventory.items.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.name} ({i.unit.code})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Supplier (pembelian saja)
-                  <select name="supplierId" defaultValue="">
-                    <option value="">Tanpa supplier / saldo awal</option>
-                    {inventory.suppliers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Jumlah dalam satuan dasar
+                  Email
                   <input
-                    name="quantity"
-                    inputMode="decimal"
-                    pattern="[0-9]+([.][0-9]{1,3})?"
+                    name="email"
+                    type="email"
+                    autoComplete="username"
                     required
+                    maxLength={254}
                   />
                 </label>
                 <label>
-                  Total biaya batch (Rp)
+                  Kata sandi
                   <input
-                    name="totalCost"
-                    inputMode="decimal"
-                    pattern="[0-9]+([.][0-9]{1,2})?"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
                     required
+                    maxLength={256}
                   />
                 </label>
-                <label>
-                  Batch
-                  <input name="batch" required maxLength={160} />
-                </label>
-                <label>
-                  Tanggal masuk
-                  <input name="occurredAt" type="date" required />
-                </label>
-                <label>
-                  Kedaluwarsa (opsional)
-                  <input name="expiresAt" type="date" />
-                </label>
-                <label>
-                  Referensi nota / hitung fisik
-                  <input name="reference" required maxLength={160} />
-                </label>
-                <label>
-                  Catatan
-                  <input name="note" maxLength={500} />
-                </label>
-                <button disabled={busy || !inventory.items.length}>
-                  Simpan stok masuk
-                </button>
+                <button disabled={busy}>{busy ? "Memproses…" : "Masuk"}</button>
               </form>
-              <h3>100 transaksi terbaru</h3>
-              {inventory.entries.length ? (
-                <div className="admin-table">
-                  <table>
-                    <caption>Riwayat stok masuk</caption>
-                    <thead>
-                      <tr>
-                        <th>Tanggal / Jenis</th>
-                        <th>Barang / Batch</th>
-                        <th>Jumlah</th>
-                        <th>Biaya (Rp)</th>
-                        <th>Kedaluwarsa / Referensi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {inventory.entries.map((e) => (
-                        <tr key={e.id}>
-                          <td>
-                            {e.occurredAt.slice(0, 10)} / {e.kind}
-                          </td>
-                          <td>
-                            {e.item.name} / {e.batch}
-                          </td>
-                          <td>
-                            {e.quantity} {e.item.unit.code}
-                          </td>
-                          <td>{e.totalCost}</td>
-                          <td>
-                            {e.expiresAt?.slice(0, 10) ?? "—"} / {e.reference}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+              <Link href="/">← Kembali ke website</Link>
+            </section>
+          ) : (
+            <>
+              <div className="admin-page-heading">
+                <div>
+                  <span className="admin-eyebrow">
+                    ALMA COOKIES / OPERASIONAL
+                  </span>
+                  <h1>{title}</h1>
+                  <p>
+                    {section === ""
+                      ? "Selamat datang. Lihat persediaan dan hal yang perlu diperhatikan hari ini."
+                      : "Pencatatan yang jelas, satu langkah pada satu waktu."}
+                  </p>
                 </div>
-              ) : (
-                <p>Belum ada transaksi.</p>
+                {section !== "penerimaan" && (
+                  <Link className="admin-primary-link" href="/admin/penerimaan">
+                    + Catat penerimaan
+                  </Link>
+                )}
+              </div>
+              {section === "" && (
+                <>
+                  <div className="admin-stats">
+                    {[
+                      [
+                        "Bahan terdaftar",
+                        inventory.items.filter(
+                          (item) => item.kind === "MATERIAL",
+                        ).length,
+                        "Jenis bahan dalam master",
+                        "box",
+                      ],
+                      [
+                        "Kemasan terdaftar",
+                        inventory.items.filter(
+                          (item) => item.kind === "PACKAGING",
+                        ).length,
+                        "Jenis kemasan dalam master",
+                        "box",
+                      ],
+                      [
+                        "Barang tanpa stok",
+                        zeroItems.length,
+                        "Berdasarkan saldo stok masuk",
+                        "receipt",
+                      ],
+                      [
+                        "Supplier",
+                        inventory.suppliers.length,
+                        "Mitra yang sudah dicatat",
+                        "people",
+                      ],
+                    ].map(([label, count, detail, icon]) => (
+                      <article className="admin-stat" key={label}>
+                        <div>
+                          <span>{label}</span>
+                          <Icon name={String(icon)} />
+                        </div>
+                        <strong>{count}</strong>
+                        <small>{detail}</small>
+                      </article>
+                    ))}
+                  </div>
+                  <div className="admin-dashboard-grid">
+                    <section className="admin-card">
+                      <div className="admin-card-heading">
+                        <h2>Perlu perhatian</h2>
+                        <span className="admin-pill">Persediaan</span>
+                      </div>
+                      <div className="admin-attention">
+                        <strong>
+                          {zeroItems.length} barang tanpa stok masuk
+                        </strong>
+                        <p>
+                          {zeroItems.length
+                            ? zeroItems
+                                .slice(0, 3)
+                                .map((item) => item.name)
+                                .join(", ")
+                            : "Tidak ada barang bersaldo nol. Jika master masih kosong, tambahkan barang terlebih dahulu."}
+                        </p>
+                        <Link href="/admin/persediaan">
+                          Periksa persediaan →
+                        </Link>
+                      </div>
+                      <div className="admin-attention">
+                        <strong>
+                          {summary
+                            ? `${summary.expiringCount} batch jatuh tempo ≤ 30 hari · ${summary.expiredCount} melewati tanggal`
+                            : "Informasi kedaluwarsa belum tersedia"}
+                        </strong>
+                        <p>
+                          Berdasarkan tanggal batch penerimaan, bukan sisa
+                          fisik. Pemakaian stok belum dicatat.
+                        </p>
+                        {summaryError && <p role="alert">{summaryError}</p>}
+                        {summary?.expiring.map((entry) => (
+                          <div className="admin-expiry" key={entry.id}>
+                            <span>
+                              {entry.item.name}
+                              <small>Batch {entry.batch}</small>
+                            </span>
+                            <time>{entry.expiresAt?.slice(0, 10)}</time>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                    <section className="admin-card admin-quick">
+                      <span className="admin-eyebrow">MULAI DARI SINI</span>
+                      <h2>
+                        Pencatatan yang rapi,
+                        <br />
+                        operasional lebih tenang.
+                      </h2>
+                      <p>
+                        Catat setiap batch agar jumlah, biaya, dan tanggalnya
+                        mudah ditelusuri.
+                      </p>
+                      <Link href="/admin/penerimaan">
+                        Catat penerimaan <span>↗</span>
+                      </Link>
+                      <Link href="/admin/penerimaan?jenis=OPENING">
+                        Masukkan saldo awal <span>↗</span>
+                      </Link>
+                      <Link href="/admin/bahan">
+                        Tambah barang <span>↗</span>
+                      </Link>
+                    </section>
+                  </div>
+                  <div className="admin-dashboard-grid">
+                    <section className="admin-card">
+                      <div className="admin-card-heading">
+                        <h2>Penerimaan terbaru</h2>
+                        <Link href="/admin/penerimaan">Lihat semua →</Link>
+                      </div>
+                      {inventory.entries.length ? (
+                        <ul className="admin-recent">
+                          {inventory.entries.slice(0, 5).map((entry) => (
+                            <li key={entry.id}>
+                              <span className="admin-list-icon">
+                                <Icon name="receipt" />
+                              </span>
+                              <div>
+                                <strong>{entry.item.name}</strong>
+                                <small>
+                                  {entry.occurredAt.slice(0, 10)} ·{" "}
+                                  {entry.batch} ·{" "}
+                                  {entry.supplier?.name ?? "Saldo awal"}
+                                </small>
+                              </div>
+                              <span>
+                                {entry.quantity} {entry.item.unit.code}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <div className="admin-empty">
+                          <Icon name="receipt" />
+                          <h3>Belum ada penerimaan</h3>
+                          <p>
+                            Mulai dengan saldo awal atau catat pembelian
+                            pertama.
+                          </p>
+                        </div>
+                      )}
+                    </section>
+                    <section className="admin-card">
+                      <div className="admin-card-heading">
+                        <h2>Aktivitas terbaru</h2>
+                        <Link href="/admin/audit">Lihat semua →</Link>
+                      </div>
+                      <ol className="admin-timeline">
+                        {audit.slice(0, 5).map((entry) => (
+                          <li key={entry.id}>
+                            <strong>
+                              {actionNames[entry.action] ?? entry.action}
+                            </strong>
+                            <time>
+                              {entry.createdAt.slice(0, 10)} ·{" "}
+                              {entry.createdAt.slice(11, 16)} UTC
+                            </time>
+                          </li>
+                        ))}
+                      </ol>
+                      {!audit.length && <p>Belum ada aktivitas tercatat.</p>}
+                    </section>
+                  </div>
+                </>
               )}
-            </section>
-          )}
-          {tab === "Audit" && (
-            <section>
-              <h2>100 aktivitas terbaru</h2>
-              <p>
-                ID pelaku dan entitas dipertahankan untuk penelusuran. Tidak ada
-                kontrol penghapusan audit.
+              {section === "persediaan" && (
+                <section className="admin-card">
+                  <h2>Saldo bahan & kemasan</h2>
+                  <p>
+                    Jumlah berdasarkan stok masuk. Biaya masuk bukan laba, arus
+                    kas, atau valuasi HPP.
+                  </p>
+                  <div className="admin-filters">
+                    <label>
+                      Cari barang
+                      <input
+                        type="search"
+                        placeholder="Nama barang atau SKU…"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      Tampilkan
+                      <select
+                        value={filter}
+                        onChange={(event) => setFilter(event.target.value)}
+                      >
+                        <option value="ALL">Semua barang</option>
+                        <option value="MATERIAL">Bahan</option>
+                        <option value="PACKAGING">Kemasan</option>
+                        <option value="ZERO">Saldo nol</option>
+                      </select>
+                    </label>
+                    <span>{filtered.length} barang</span>
+                  </div>
+                  <div className="admin-table">
+                    <table>
+                      <caption>Saldo stok masuk</caption>
+                      <thead>
+                        <tr>
+                          <th>Barang / SKU</th>
+                          <th>Jenis</th>
+                          <th>Jumlah</th>
+                          <th>Biaya masuk</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filtered.map((item) => (
+                          <tr key={item.id}>
+                            <td>
+                              <strong>{item.name}</strong>
+                              <small>{item.sku}</small>
+                            </td>
+                            <td>
+                              <span className="admin-pill">
+                                {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
+                              </span>
+                            </td>
+                            <td>
+                              {item.quantity} {item.unit.code}
+                            </td>
+                            <td>{money(item.incomingCost)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="admin-stock-cards">
+                    {filtered.map((item) => (
+                      <article key={item.id}>
+                        <strong>{item.name}</strong>
+                        <small>
+                          {item.sku} ·{" "}
+                          {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
+                        </small>
+                        <div>
+                          <span>
+                            {item.quantity} {item.unit.code}
+                          </span>
+                          <span>{money(item.incomingCost)}</span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  {!filtered.length && (
+                    <div className="admin-empty">
+                      <h3>
+                        {inventory.items.length
+                          ? "Tidak ada barang yang cocok"
+                          : "Mulai dari master barang"}
+                      </h3>
+                      <p>
+                        {inventory.items.length
+                          ? "Ubah pencarian atau filter."
+                          : "Tambahkan satuan dan barang sebelum mencatat stok."}
+                      </p>
+                      <Link href="/admin/bahan">Buka bahan & kemasan →</Link>
+                    </div>
+                  )}
+                </section>
+              )}
+              {["satuan", "supplier", "bahan"].includes(section) && (
+                <div className="admin-master-grid">
+                  <section className="admin-card">
+                    <h2>
+                      {section === "satuan"
+                        ? "Satuan dasar"
+                        : section === "supplier"
+                          ? "Daftar supplier"
+                          : "Barang terdaftar"}
+                    </h2>
+                    <ul className="admin-master-list">
+                      {section === "satuan"
+                        ? inventory.units.map((unit) => (
+                            <li key={unit.id}>
+                              <strong>{unit.code}</strong>
+                              <span>{unit.name}</span>
+                            </li>
+                          ))
+                        : section === "supplier"
+                          ? inventory.suppliers.map((supplier) => (
+                              <li key={supplier.id}>
+                                <strong>{supplier.name}</strong>
+                                <span>
+                                  {supplier.contact ?? "Kontak belum diisi"}
+                                </span>
+                              </li>
+                            ))
+                          : inventory.items.map((item) => (
+                              <li key={item.id}>
+                                <strong>{item.name}</strong>
+                                <span>
+                                  {item.sku} · {item.unit.code}
+                                </span>
+                              </li>
+                            ))}
+                    </ul>
+                    {!(section === "satuan"
+                      ? inventory.units.length
+                      : section === "supplier"
+                        ? inventory.suppliers.length
+                        : inventory.items.length) && (
+                      <p className="admin-empty">
+                        Belum ada data. Gunakan form untuk menambahkan.
+                      </p>
+                    )}
+                  </section>
+                  <section className="admin-card">
+                    <h2>
+                      Tambah{" "}
+                      {section === "satuan"
+                        ? "satuan"
+                        : section === "supplier"
+                          ? "supplier"
+                          : "barang"}
+                    </h2>
+                    {section === "satuan" ? (
+                      <>
+                        <p>
+                          Bahan menggunakan gram (g), kemasan menggunakan pcs.
+                          Tidak ada konversi otomatis.
+                        </p>
+                        <form
+                          onSubmit={(event) => {
+                            const form = event.currentTarget;
+                            const code = new FormData(form).get("code");
+                            (
+                              form.elements.namedItem(
+                                "dimension",
+                              ) as HTMLInputElement
+                            ).value = code === "g" ? "MASS" : "COUNT";
+                            void save(event, "units");
+                          }}
+                        >
+                          <label>
+                            Kode
+                            <select name="code">
+                              <option value="g">g — Gram</option>
+                              <option value="pcs">pcs — Buah</option>
+                            </select>
+                          </label>
+                          <input
+                            type="hidden"
+                            name="dimension"
+                            defaultValue="MASS"
+                          />
+                          <label>
+                            Nama
+                            <input name="name" required maxLength={160} />
+                          </label>
+                          <button disabled={busy}>Tambah satuan</button>
+                        </form>
+                      </>
+                    ) : section === "supplier" ? (
+                      <form onSubmit={(event) => save(event, "suppliers")}>
+                        <label>
+                          Nama supplier
+                          <input name="name" required maxLength={160} />
+                        </label>
+                        <label>
+                          Kontak (opsional)
+                          <input name="contact" maxLength={500} />
+                        </label>
+                        <button disabled={busy}>Tambah supplier</button>
+                      </form>
+                    ) : (
+                      <>
+                        <p>Gunakan SKU unik agar barang mudah ditelusuri.</p>
+                        <form onSubmit={(event) => save(event, "items")}>
+                          <label>
+                            SKU
+                            <input name="sku" required maxLength={160} />
+                          </label>
+                          <label>
+                            Nama barang
+                            <input name="name" required maxLength={160} />
+                          </label>
+                          <label>
+                            Jenis
+                            <select name="kind">
+                              <option value="MATERIAL">Bahan (gram)</option>
+                              <option value="PACKAGING">Kemasan (pcs)</option>
+                            </select>
+                          </label>
+                          <label>
+                            Satuan
+                            <select name="unitId" required defaultValue="">
+                              <option value="" disabled>
+                                Pilih satuan
+                              </option>
+                              {inventory.units.map((unit) => (
+                                <option key={unit.id} value={unit.id}>
+                                  {unit.code}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          {!inventory.units.length && (
+                            <p>
+                              Tambahkan{" "}
+                              <Link href="/admin/satuan">satuan dasar</Link>{" "}
+                              terlebih dahulu.
+                            </p>
+                          )}
+                          <button disabled={busy || !inventory.units.length}>
+                            Tambah barang
+                          </button>
+                        </form>
+                      </>
+                    )}
+                  </section>
+                </div>
+              )}
+              {section === "penerimaan" && (
+                <>
+                  <section className="admin-card">
+                    <h2>Penerimaan & saldo awal</h2>
+                    <p>
+                      Satu transaksi untuk satu barang/batch. Periksa sebelum
+                      menyimpan: transaksi belum bisa dibatalkan.
+                    </p>
+                    <form
+                      className="admin-stock-form"
+                      onSubmit={(event) => save(event, "stock")}
+                    >
+                      <input
+                        type="hidden"
+                        name="requestId"
+                        defaultValue={crypto.randomUUID()}
+                      />
+                      <label>
+                        Jenis transaksi
+                        <select
+                          name="kind"
+                          value={kind}
+                          onChange={(event) =>
+                            setKindOverride(event.target.value)
+                          }
+                        >
+                          <option value="RECEIPT">Penerimaan pembelian</option>
+                          <option value="OPENING">Saldo awal</option>
+                        </select>
+                      </label>
+                      <label>
+                        Barang
+                        <select
+                          name="itemId"
+                          value={itemId}
+                          onChange={(event) => setItemId(event.target.value)}
+                          required
+                        >
+                          <option value="" disabled>
+                            Pilih barang
+                          </option>
+                          {inventory.items.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.name} ({item.unit.code})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {kind === "RECEIPT" && (
+                        <label>
+                          Supplier
+                          <select name="supplierId" defaultValue="" required>
+                            <option value="" disabled>
+                              Pilih supplier
+                            </option>
+                            {inventory.suppliers.map((supplier) => (
+                              <option key={supplier.id} value={supplier.id}>
+                                {supplier.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      <label>
+                        Jumlah dalam satuan dasar
+                        <input
+                          name="quantity"
+                          inputMode="decimal"
+                          pattern={
+                            selected?.unit.code === "pcs"
+                              ? "[0-9]+"
+                              : "[0-9]+([.][0-9]{1,3})?"
+                          }
+                          required
+                        />
+                        <small>
+                          {selected
+                            ? `Satuan: ${selected.unit.code}. ${selected.unit.code === "g" ? "1 kg = 1.000 g; gunakan titik untuk desimal." : "Isi dengan bilangan bulat."}`
+                            : "Pilih barang untuk melihat satuannya."}
+                        </small>
+                      </label>
+                      <label>
+                        Total biaya batch (Rp)
+                        <input
+                          name="totalCost"
+                          inputMode="decimal"
+                          pattern="[0-9]+([.][0-9]{1,2})?"
+                          required
+                        />
+                        <small>
+                          Nilai seluruh batch, bukan harga per gram. Contoh:
+                          150000.50
+                        </small>
+                      </label>
+                      <label>
+                        Batch
+                        <input name="batch" required maxLength={160} />
+                      </label>
+                      <label>
+                        Tanggal masuk
+                        <input name="occurredAt" type="date" required />
+                      </label>
+                      <label>
+                        Kedaluwarsa (opsional)
+                        <input name="expiresAt" type="date" />
+                      </label>
+                      <label>
+                        Referensi nota / hitung fisik
+                        <input name="reference" required maxLength={160} />
+                      </label>
+                      <label>
+                        Catatan (opsional)
+                        <input name="note" maxLength={500} />
+                      </label>
+                      <div className="admin-form-action">
+                        <button disabled={busy || !inventory.items.length}>
+                          Periksa stok masuk
+                        </button>
+                        <small>
+                          Anda akan memeriksa ringkasan sebelum menyimpan.
+                        </small>
+                      </div>
+                    </form>
+                    {!inventory.items.length && (
+                      <p>
+                        Tambahkan <Link href="/admin/bahan">barang</Link>{" "}
+                        terlebih dahulu.
+                      </p>
+                    )}
+                  </section>
+                  <section className="admin-card admin-history">
+                    <h2>100 transaksi terbaru</h2>
+                    {inventory.entries.length ? (
+                      <div className="admin-table admin-table-always">
+                        <table>
+                          <caption>Riwayat stok masuk</caption>
+                          <thead>
+                            <tr>
+                              <th>Tanggal / Jenis</th>
+                              <th>Barang / Batch</th>
+                              <th>Jumlah</th>
+                              <th>Biaya</th>
+                              <th>Kedaluwarsa / Referensi</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {inventory.entries.map((entry) => (
+                              <tr key={entry.id}>
+                                <td>
+                                  {entry.occurredAt.slice(0, 10)}
+                                  <small>
+                                    {entry.kind === "OPENING"
+                                      ? "Saldo awal"
+                                      : "Pembelian"}
+                                  </small>
+                                </td>
+                                <td>
+                                  {entry.item.name} / {entry.batch}
+                                  <small>{entry.supplier?.name}</small>
+                                </td>
+                                <td>
+                                  {entry.quantity} {entry.item.unit.code}
+                                </td>
+                                <td>{money(entry.totalCost)}</td>
+                                <td>
+                                  {entry.expiresAt?.slice(0, 10) ?? "—"}
+                                  <small>{entry.reference}</small>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="admin-empty">Belum ada transaksi.</p>
+                    )}
+                  </section>
+                </>
+              )}
+              {section === "audit" && (
+                <section className="admin-card">
+                  <h2>100 aktivitas terbaru</h2>
+                  <p>
+                    Riwayat dipertahankan untuk penelusuran; tidak ada kontrol
+                    penghapusan.
+                  </p>
+                  <ol className="admin-audit">
+                    {audit.map((entry) => (
+                      <li key={entry.id}>
+                        <div>
+                          <strong>
+                            {actionNames[entry.action] ?? entry.action}
+                          </strong>
+                          <span className="admin-pill">{entry.action}</span>
+                        </div>
+                        <time>
+                          {entry.createdAt.slice(0, 10)} ·{" "}
+                          {entry.createdAt.slice(11, 19)} UTC
+                        </time>
+                        <details>
+                          <summary>Detail penelusuran</summary>
+                          <p>
+                            Pelaku: {entry.actorId}
+                            <br />
+                            Entitas: {entry.entityId}
+                          </p>
+                        </details>
+                      </li>
+                    ))}
+                  </ol>
+                  {!audit.length && <p>Belum ada aktivitas.</p>}
+                </section>
+              )}
+              <p className="admin-scope-note">
+                Tahap 1 · Saldo berdasarkan stok masuk. Produksi, pemakaian
+                stok, packing, pesanan, dan laporan laba belum tersedia.
               </p>
-              <ol className="admin-audit">
-                {audit.map((a) => (
-                  <li key={a.id}>
-                    <strong>{a.action}</strong>
-                    <br />
-                    {a.createdAt} · Pelaku {a.actorId}
-                    <br />
-                    Entitas {a.entityId}
-                  </li>
-                ))}
-              </ol>
-            </section>
+            </>
           )}
-        </>
-      )}
-    </main>
+        </div>
+      </main>
+      <Dialog.Root
+        open={Boolean(review)}
+        onOpenChange={(open) => {
+          if (!open && !busy) setReview(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="admin-review-overlay" />
+          <Dialog.Content className="admin-review">
+            <Dialog.Title>Periksa stok masuk</Dialog.Title>
+            <Dialog.Description>
+              Pastikan data sesuai nota atau hitung fisik. Transaksi yang
+              disimpan belum bisa dibatalkan.
+            </Dialog.Description>
+            {review && (
+              <dl>
+                {[
+                  [
+                    "Barang",
+                    inventory.items.find(
+                      (item) => item.id === review.body.itemId,
+                    )?.name,
+                  ],
+                  [
+                    "Jenis",
+                    review.body.kind === "OPENING" ? "Saldo awal" : "Pembelian",
+                  ],
+                  [
+                    "Supplier",
+                    inventory.suppliers.find(
+                      (supplier) => supplier.id === review.body.supplierId,
+                    )?.name ?? "—",
+                  ],
+                  [
+                    "Jumlah",
+                    `${review.body.quantity} ${selected?.unit.code ?? ""}`,
+                  ],
+                  ["Biaya batch", money(String(review.body.totalCost))],
+                  ["Batch", review.body.batch],
+                  ["Tanggal masuk", review.body.occurredAt],
+                  ["Kedaluwarsa", review.body.expiresAt ?? "—"],
+                  ["Referensi", review.body.reference],
+                  ["Catatan", review.body.note ?? "—"],
+                ].map(([label, value]) => (
+                  <div key={String(label)}>
+                    <dt>{String(label)}</dt>
+                    <dd>{String(value ?? "—")}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            <div role="status">{message}</div>
+            <div className="admin-review-actions">
+              <Dialog.Close disabled={busy}>Kembali edit</Dialog.Close>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (review) void persist(review.form, review.body, "stock");
+                }}
+              >
+                {busy ? "Menyimpan…" : "Simpan stok masuk"}
+              </button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </div>
   );
 }

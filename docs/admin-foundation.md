@@ -2,6 +2,16 @@
 
 ## Implemented scope
 
+### Admin workspace
+
+`/admin` now opens an operational summary with registered material/packaging counts, zero incoming-balance items, suppliers, latest receipts, and recent audit activity. A fixed desktop sidebar and accessible mobile drawer link to `/admin/persediaan`, `/admin/penerimaan`, `/admin/bahan`, `/admin/supplier`, `/admin/satuan`, and `/admin/audit`. Navigation preserves the shell/session state and supports direct links and refresh.
+
+The protected `GET /api/admin/dashboard` endpoint counts all recorded batches with expiry dates before today or within the next 30 UTC calendar days (inclusive), and returns up to eight earliest dated batches for attention. These are incoming records, not remaining physical stock or a food-safety determination. Missing dashboard data is identified as unavailable, never displayed as zero. Rebuild/restart the backend after pulling this change; no database migration is required.
+
+Inventory supports local name/SKU search and type/zero-balance filters, plus mobile stock cards. Master entities have separate pages. Stock entry shows the selected base unit, requires a supplier only for purchases, and opens a review dialog before saving. Keep the form/request ID on a failed submission and inspect history before retrying. This review is not an order confirmation. Session expiry removes private content; load failures offer retry. Dashboard and layout browser tests use clearly isolated HTTP fixtures, never production records.
+
+For browser validation without conflicting with an existing dev server, Playwright uses `.next-e2e/`; `NEXT_DIST_DIR=.next-check` can isolate a build check. Both directories are ignored. Set `PLAYWRIGHT_BASE_URL` only when intentionally testing an already-running frontend; otherwise the default test server remains localhost:3100. Do not provide real admin credentials to automated stock-writing tests against a business database.
+
 One repository, independent npm packages: `fe/` (Next.js storefront and `/admin`) and `be/` (NestJS API, Prisma, PostgreSQL). Customer saved selections remain browser-local and are not orders. No public registration, payments, checkout, or customer order endpoint exists.
 
 Admin supports **creating and listing** base units, suppliers, raw materials, and packaging; receiving purchases; entering opening stock; and viewing the latest 100 stock/audit entries. Editing, deactivation, reversal/correction, outgoing stock, expiry alerts, pagination, import, and user management are not implemented. Check carefully before recording real data. This is an initial operational foundation, not a finished ERP.
