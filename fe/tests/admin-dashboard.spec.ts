@@ -71,20 +71,27 @@ test("dashboard summary, route navigation, search and mobile drawer", async ({
     page.getByText("Tidak ada barang yang cocok", { exact: true }),
   ).toBeVisible();
   await page.getByLabel("Cari barang").fill("");
-  await page.getByLabel("Tampilkan").selectOption("ZERO");
+  await page.getByRole("combobox", { name: "Tampilkan", exact: true }).click();
+  await page.getByRole("option", { name: "Saldo nol", exact: true }).click();
   await expect(page.locator(".admin-filters")).toContainText("1 barang");
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Persediaan", exact: true }),
   ).toBeVisible();
   await page.goto("/admin/penerimaan?jenis=OPENING");
-  await expect(page.getByLabel("Jenis transaksi")).toHaveValue("OPENING");
+  await expect(
+    page.getByRole("combobox", { name: "Jenis transaksi", exact: true }),
+  ).toContainText("Saldo awal");
   await expect(
     page.getByRole("combobox", { name: "Supplier", exact: true }),
   ).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Barang", exact: true }).click();
   await page
-    .getByRole("combobox", { name: "Barang", exact: true })
-    .selectOption("one");
+    .getByRole("combobox", { name: "Cari barang", exact: true })
+    .fill("TEST-1");
+  await page
+    .getByRole("option", { name: "Bahan uji (g)", exact: true })
+    .click();
   await page.getByLabel("Jumlah dalam satuan dasar").fill("100");
   await page.getByLabel("Total biaya batch (Rp)").fill("25000.50");
   await page.getByLabel("Batch", { exact: true }).fill("TEST-BATCH");
@@ -128,4 +135,76 @@ test("expired session clears private content", async ({ page }) => {
     page.getByRole("heading", { name: "Masuk admin" }),
   ).toBeVisible();
   await expect(page.locator(".admin-stats")).toHaveCount(0);
+});
+
+test("custom dropdowns support keyboard, supplier search, required fields and form reset", async ({
+  page,
+}) => {
+  await page.goto("/admin/penerimaan");
+  const transaction = page.getByRole("combobox", {
+    name: "Jenis transaksi",
+    exact: true,
+  });
+  await expect(transaction).toContainText("Penerimaan pembelian");
+  await transaction.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(transaction).toBeFocused();
+  const supplier = page.getByRole("combobox", {
+    name: "Supplier",
+    exact: true,
+  });
+  await supplier.click();
+  await page
+    .getByRole("combobox", { name: "Cari supplier", exact: true })
+    .fill("missing");
+  await expect(page.getByText("Tidak ada pilihan yang cocok.")).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Cari supplier", exact: true })
+    .fill("Supplier uji");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(supplier).toContainText("Supplier uji");
+  await page.getByRole("combobox", { name: "Barang", exact: true }).click();
+  await page
+    .getByRole("option", { name: "Bahan uji (g)", exact: true })
+    .click();
+  await page.getByLabel("Jumlah dalam satuan dasar").fill("10");
+  await page.getByLabel("Total biaya batch (Rp)").fill("15000");
+  await page.getByLabel("Batch", { exact: true }).fill("TEST");
+  await page.getByLabel("Tanggal masuk").fill("2026-11-01");
+  await page.getByLabel("Referensi nota / hitung fisik").fill("Test only");
+  await page
+    .getByRole("button", { name: "Periksa stok masuk", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Supplier uji");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Simpan stok masuk" })
+    .click();
+  await expect(supplier).toContainText("Pilih supplier");
+  await expect(
+    page.getByRole("combobox", { name: "Barang", exact: true }),
+  ).toContainText("Pilih barang");
+  expect(await page.locator('input[name="supplierId"]').inputValue()).toBe("");
+  await page.getByLabel("Jumlah dalam satuan dasar").fill("10");
+  await page.getByLabel("Total biaya batch (Rp)").fill("15000");
+  await page.getByLabel("Batch", { exact: true }).fill("TEST");
+  await page.getByLabel("Tanggal masuk").fill("2026-11-01");
+  await page.getByLabel("Referensi nota / hitung fisik").fill("Test only");
+  await page
+    .getByRole("button", { name: "Periksa stok masuk", exact: true })
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Periksa stok masuk", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("combobox", { name: "Cari barang", exact: true }),
+  ).toBeVisible();
+  // Native select elements, if any, are Radix's invisible form bridge only.
+  for (const select of await page.locator("select").all()) {
+    await expect(select).toHaveAttribute("aria-hidden", "true");
+    await expect(select).toHaveAttribute("tabindex", "-1");
+  }
 });

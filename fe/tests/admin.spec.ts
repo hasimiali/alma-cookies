@@ -48,16 +48,20 @@ test("private admin can receive inventory and logout", async ({ page }) => {
   const sku = `browser-${test.info().project.name}-${Date.now()}`;
   await itemForm.getByLabel("SKU", { exact: true }).fill(sku);
   await itemForm.getByLabel("Nama barang").fill(sku);
-  await itemForm
-    .getByRole("combobox", { name: "Satuan", exact: true })
-    .selectOption({ label: "g" });
+  await itemForm.getByRole("combobox", { name: "Satuan", exact: true }).click();
+  await page.getByRole("option", { name: "g", exact: true }).click();
   await itemForm.getByRole("button", { name: "Tambah barang" }).click();
   await expect(page.getByRole("status")).toContainText("Data tersimpan");
   await page.goto("/admin/penerimaan");
-  await page.getByLabel("Jenis transaksi").selectOption("OPENING");
   await page
-    .getByRole("combobox", { name: "Barang", exact: true })
-    .selectOption({ label: `${sku} (g)` });
+    .getByRole("combobox", { name: "Jenis transaksi", exact: true })
+    .click();
+  await page.getByRole("option", { name: "Saldo awal", exact: true }).click();
+  await page.getByRole("combobox", { name: "Barang", exact: true }).click();
+  await page
+    .getByRole("combobox", { name: "Cari barang", exact: true })
+    .fill(sku);
+  await page.getByRole("option", { name: `${sku} (g)`, exact: true }).click();
   await page.getByLabel("Jumlah dalam satuan dasar").fill("250.125");
   await page.getByLabel("Total biaya batch (Rp)").fill("15000.50");
   await page.getByLabel("Batch", { exact: true }).fill(sku);

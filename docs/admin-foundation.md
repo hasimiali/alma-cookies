@@ -4,6 +4,8 @@
 
 ### Admin workspace
 
+All seven previously native dropdowns now use Alma-styled Radix controls (shadcn-style Select and Popover + Command composition), shared in `fe/src/components/ui/dropdown.tsx`. Item and supplier pickers support search; items also match SKU. Short lists support keyboard selection/typeahead, selected indicators, Escape dismissal, and focus restoration. Form names, required selection checks, and reset behavior are preserved. Radix may render an invisible native select for its form bridge; no native dropdown is presented to the user. Searchable controls open and focus their picker when a required empty selection blocks submission. Reduced-motion preferences disable dropdown animation.
+
 `/admin` now opens an operational summary with registered material/packaging counts, zero incoming-balance items, suppliers, latest receipts, and recent audit activity. A fixed desktop sidebar and accessible mobile drawer link to `/admin/persediaan`, `/admin/penerimaan`, `/admin/bahan`, `/admin/supplier`, `/admin/satuan`, and `/admin/audit`. Navigation preserves the shell/session state and supports direct links and refresh.
 
 The protected `GET /api/admin/dashboard` endpoint counts all recorded batches with expiry dates before today or within the next 30 UTC calendar days (inclusive), and returns up to eight earliest dated batches for attention. These are incoming records, not remaining physical stock or a food-safety determination. Missing dashboard data is identified as unavailable, never displayed as zero. Rebuild/restart the backend after pulling this change; no database migration is required.

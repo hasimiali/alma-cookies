@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
+import { Dropdown } from "@/components/ui/dropdown";
 
 type Unit = { id: string; code: string; name: string };
 type Supplier = { id: string; name: string; contact?: string };
@@ -652,15 +653,17 @@ export function AdminPanel() {
                     </label>
                     <label>
                       Tampilkan
-                      <select
+                      <Dropdown
+                        label="Tampilkan"
                         value={filter}
-                        onChange={(event) => setFilter(event.target.value)}
-                      >
-                        <option value="ALL">Semua barang</option>
-                        <option value="MATERIAL">Bahan</option>
-                        <option value="PACKAGING">Kemasan</option>
-                        <option value="ZERO">Saldo nol</option>
-                      </select>
+                        onValueChange={setFilter}
+                        options={[
+                          { value: "ALL", label: "Semua barang" },
+                          { value: "MATERIAL", label: "Bahan" },
+                          { value: "PACKAGING", label: "Kemasan" },
+                          { value: "ZERO", label: "Saldo nol" },
+                        ]}
+                      />
                     </label>
                     <span>{filtered.length} barang</span>
                   </div>
@@ -805,10 +808,15 @@ export function AdminPanel() {
                         >
                           <label>
                             Kode
-                            <select name="code">
-                              <option value="g">g — Gram</option>
-                              <option value="pcs">pcs — Buah</option>
-                            </select>
+                            <Dropdown
+                              label="Kode"
+                              name="code"
+                              defaultValue="g"
+                              options={[
+                                { value: "g", label: "g — Gram" },
+                                { value: "pcs", label: "pcs — Buah" },
+                              ]}
+                            />
                           </label>
                           <input
                             type="hidden"
@@ -848,23 +856,29 @@ export function AdminPanel() {
                           </label>
                           <label>
                             Jenis
-                            <select name="kind">
-                              <option value="MATERIAL">Bahan (gram)</option>
-                              <option value="PACKAGING">Kemasan (pcs)</option>
-                            </select>
+                            <Dropdown
+                              label="Jenis"
+                              name="kind"
+                              defaultValue="MATERIAL"
+                              options={[
+                                { value: "MATERIAL", label: "Bahan (gram)" },
+                                { value: "PACKAGING", label: "Kemasan (pcs)" },
+                              ]}
+                            />
                           </label>
                           <label>
                             Satuan
-                            <select name="unitId" required defaultValue="">
-                              <option value="" disabled>
-                                Pilih satuan
-                              </option>
-                              {inventory.units.map((unit) => (
-                                <option key={unit.id} value={unit.id}>
-                                  {unit.code}
-                                </option>
-                              ))}
-                            </select>
+                            <Dropdown
+                              label="Satuan"
+                              name="unitId"
+                              required
+                              placeholder="Pilih satuan"
+                              disabled={!inventory.units.length}
+                              options={inventory.units.map((unit) => ({
+                                value: unit.id,
+                                label: unit.code,
+                              }))}
+                            />
                           </label>
                           {!inventory.units.length && (
                             <p>
@@ -901,48 +915,49 @@ export function AdminPanel() {
                       />
                       <label>
                         Jenis transaksi
-                        <select
+                        <Dropdown
+                          label="Jenis transaksi"
                           name="kind"
                           value={kind}
-                          onChange={(event) =>
-                            setKindOverride(event.target.value)
-                          }
-                        >
-                          <option value="RECEIPT">Penerimaan pembelian</option>
-                          <option value="OPENING">Saldo awal</option>
-                        </select>
+                          onValueChange={setKindOverride}
+                          options={[
+                            { value: "RECEIPT", label: "Penerimaan pembelian" },
+                            { value: "OPENING", label: "Saldo awal" },
+                          ]}
+                        />
                       </label>
                       <label>
                         Barang
-                        <select
+                        <Dropdown
+                          label="Barang"
                           name="itemId"
                           value={itemId}
-                          onChange={(event) => setItemId(event.target.value)}
+                          onValueChange={setItemId}
                           required
-                        >
-                          <option value="" disabled>
-                            Pilih barang
-                          </option>
-                          {inventory.items.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name} ({item.unit.code})
-                            </option>
-                          ))}
-                        </select>
+                          searchable
+                          placeholder="Pilih barang"
+                          disabled={!inventory.items.length}
+                          options={inventory.items.map((item) => ({
+                            value: item.id,
+                            label: `${item.name} (${item.unit.code})`,
+                            keywords: item.sku,
+                          }))}
+                        />
                       </label>
                       {kind === "RECEIPT" && (
                         <label>
                           Supplier
-                          <select name="supplierId" defaultValue="" required>
-                            <option value="" disabled>
-                              Pilih supplier
-                            </option>
-                            {inventory.suppliers.map((supplier) => (
-                              <option key={supplier.id} value={supplier.id}>
-                                {supplier.name}
-                              </option>
-                            ))}
-                          </select>
+                          <Dropdown
+                            label="Supplier"
+                            name="supplierId"
+                            required
+                            searchable
+                            placeholder="Pilih supplier"
+                            options={inventory.suppliers.map((supplier) => ({
+                              value: supplier.id,
+                              label: supplier.name,
+                            }))}
+                          />
                         </label>
                       )}
                       <label>
