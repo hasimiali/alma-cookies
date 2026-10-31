@@ -181,6 +181,8 @@ Do not invent products, packaging, ingredients, certifications, or baking claims
 
 Original Alma wordmark, restrained navigation, a short headline, and one strong product composition. Keep a clear collection CTA visible without waiting for animation.
 
+The current preview uses an edge-to-edge photographic hero rather than a split layout. Ivory copy and an outlined collection CTA sit on a dark scrim at the left; overlaid navigation becomes solid charcoal on scroll. A manual three-slide gallery covers jars, cookie texture, and gifting, with progress buttons at the lower left and count/arrow controls at the lower right. Support touch swipes without interfering with vertical scrolling; do not auto-rotate. Mobile uses a portrait crop with copy lower in the frame. Keep the stock-reference disclosure visible until actual Alma imagery is available. This adopts the supplied reference's visual hierarchy, not its seasonal styling or product claims.
+
 A possible headline direction is **“Kebaikan kecil, untuk dibagikan.”** This is draft copy, not an approved slogan. Use Indonesian-first copy if confirmed appropriate for Alma's audience.
 
 Use a short product video when suitable footage exists, with a strong poster image. Otherwise, use a well-composed still and a subtle opening reveal. Do not force poor video into the design.

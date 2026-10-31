@@ -1,0 +1,205 @@
+.header.header-overlay {
+  background: linear-gradient(#171310c9, #17131030);
+  border-bottom-color: #f5f0e72e;
+  transition: background-color 200ms;
+}
+.header.header-overlay.header-scrolled {
+  background: var(--charcoal);
+}
+.hero.hero-gallery {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 660px;
+  height: min(850px, calc(100svh - 33px));
+  margin-top: -100px;
+  padding: 145px var(--gutter) 120px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #30271f;
+}
+.hero-gallery .hero-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  margin: 0;
+  z-index: -2;
+  touch-action: pan-y;
+}
+.hero-image-layer {
+  position: absolute;
+  inset: 0;
+}
+.hero-image-layer img {
+  object-fit: cover;
+  object-position: center 56%;
+}
+.hero-photo-gift .hero-image-layer img {
+  object-position: center 46%;
+}
+.hero.hero-gallery::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #171310eb 0%, #171310b8 37%, #17131020 80%),
+    linear-gradient(0deg, #171310bd, transparent 28%);
+}
+.hero-gallery .hero-copy {
+  padding: 0;
+  max-width: 800px;
+  pointer-events: none;
+}
+.hero-gallery .hero-copy h1 {
+  font-size: clamp(52px, 6.5vw, 96px);
+  line-height: 1.02;
+  margin: 24px 0 34px;
+}
+.hero-gallery .hero-copy h1 em {
+  color: var(--ivory);
+}
+.hero-gallery .hero-copy > .eyebrow {
+  color: var(--ivory);
+}
+.hero-gallery .hero-cta {
+  border: 1px solid #f5f0e7;
+  background: #1713104d;
+  color: var(--ivory);
+  pointer-events: auto;
+  min-height: 54px;
+}
+.hero-gallery .hero-cta:hover {
+  background: var(--ivory);
+  color: var(--espresso);
+}
+.hero-gallery-footer {
+  position: absolute;
+  bottom: 24px;
+  left: var(--gutter);
+  right: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.hero-progress {
+  display: flex;
+  gap: 8px;
+}
+.hero-progress button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  align-items: center;
+  padding: 4px;
+}
+.hero-progress button span {
+  height: 3px;
+  background: #f5f0e770;
+  transition: background-color 160ms;
+}
+.hero-progress button[aria-pressed="true"] span {
+  background: var(--ivory);
+}
+.hero-reference {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--ivory);
+  background: #171310c9;
+  padding: 7px 9px;
+}
+.hero-gallery-navigation {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-slide-status {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  margin-right: 12px;
+}
+.hero-gallery-navigation button {
+  border: 1px solid #f5f0e7a6;
+  background: #1713104d;
+  color: var(--ivory);
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  font-size: 25px;
+  transition: background-color 160ms;
+}
+.hero-gallery-navigation button:hover {
+  background: #171310bd;
+}
+@media (max-width: 760px) {
+  .hero.hero-gallery {
+    margin-top: -80px;
+    min-height: 640px;
+    height: calc(100svh - 48px);
+    max-height: 850px;
+    padding: 155px var(--gutter) 140px;
+    align-items: flex-end;
+  }
+  .hero-gallery .hero-copy h1 {
+    font-size: clamp(42px, 10.5vw, 68px);
+    margin: 20px 0 26px;
+  }
+  .hero-gallery .hero-copy > .eyebrow {
+    font-size: 9px;
+  }
+  .hero-gallery .hero-background {
+    min-height: 0;
+  }
+  .hero-image-layer img {
+    object-position: 62% center;
+  }
+  .hero.hero-gallery::after {
+    background: linear-gradient(
+      0deg,
+      #171310ed 0%,
+      #171310ba 38%,
+      #17131030 83%
+    );
+  }
+  .hero-gallery-footer {
+    bottom: 20px;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+  .hero-reference {
+    order: 3;
+    flex-basis: 100%;
+    width: max-content;
+    background: transparent;
+    padding: 8px 0 0;
+    font-size: 8px;
+  }
+  .hero-progress {
+    gap: 2px;
+  }
+  .hero-slide-status {
+    margin-right: 0;
+    font-size: 10px;
+  }
+  .hero-gallery-navigation {
+    gap: 6px;
+  }
+  .hero-gallery-navigation button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .header.header-overlay,
+  .hero-progress button span,
+  .hero-gallery-navigation button {
+    transition: none;
+  }
+}

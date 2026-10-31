@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as Accordion from "@radix-ui/react-accordion";
 import { MotionConfig, motion } from "motion/react";
 import { collections } from "@/lib/collections";
 import { ProductArt } from "./product-art";
+import { Hero } from "./hero";
 import {
   BrandStrip,
   FeaturedCollection,
@@ -97,8 +98,16 @@ function Reveal({
   );
 }
 
-export function Header() {
+export function Header({ overlay = false }: { overlay?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    if (!overlay) return;
+    const update = () => setScrolled(window.scrollY > 40);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [overlay]);
   const { saved, toggle } = useSaved();
   return (
     <>
@@ -109,7 +118,9 @@ export function Header() {
         DESIGN PREVIEW <span>·</span> Foto referensi, bukan produk Alma. Belum
         menerima pesanan.
       </div>
-      <header className="header">
+      <header
+        className={`header${overlay ? " header-overlay" : ""}${scrolled ? " header-scrolled" : ""}`}
+      >
         <Brand />
         <nav className="desktop-nav" aria-label="Navigasi utama">
           <Link href="/#koleksi">Koleksi</Link>
@@ -320,44 +331,9 @@ export function Storefront() {
   );
   return (
     <MotionConfig reducedMotion="user">
-      <Header />
+      <Header overlay />
       <main id="main">
-        <section className="hero">
-          <div className="hero-copy">
-            <span className="eyebrow">ALMA COOKIES / UNTUK MOMEN BERARTI</span>
-            <h1>
-              Kebaikan kecil,
-              <br />
-              untuk <em>dibagikan.</em>
-            </h1>
-            <p>
-              Ada banyak cara menunjukkan perhatian.
-              <br />
-              Mulai dari sesuatu yang sederhana.
-            </p>
-            <a className="button button-light" href="#koleksi">
-              Jelajahi koleksi <Arrow />
-            </a>
-            <div className="hero-caption">
-              <span className="fine-line" />
-              SEDIKIT MANIS. BANYAK MAKNA.
-            </div>
-          </div>
-          <div className="hero-visual">
-            <ProductArt hero />
-            <span className="visual-note">STUDI FOTO / BUKAN PRODUK ALMA</span>
-            <div className="hero-index">
-              <span>01 / 03</span>
-              <span>THE ART OF SHARING</span>
-            </div>
-          </div>
-          <div className="hero-bottom">
-            <span>BAHAGIA ITU LEBIH HANGAT KETIKA DIBAGI.</span>
-            <a href="#koleksi" aria-label="Lihat koleksi di bawah">
-              SCROLL TO EXPLORE ↓
-            </a>
-          </div>
-        </section>
+        <Hero />
         <BrandStrip />
         <section className="collection section-light" id="koleksi">
           <Reveal>

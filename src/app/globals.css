@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./editorial.css";
 @import "./photography.css";
+@import "./hero.css";
 
 :root {
   --charcoal: #171310;

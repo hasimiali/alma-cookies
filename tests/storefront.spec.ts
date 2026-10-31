@@ -30,6 +30,37 @@ test("catalog filters, saved selections, persistence and dialog keyboard handlin
   await expect(page.getByRole("dialog")).toContainText("Belum ada pilihan");
 });
 
+test("hero gallery supports slide controls, keyboard, swipe and collection navigation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: "Inspirasi Alma" });
+  const status = hero.getByRole("status");
+  await expect(status).toContainText("01 / 03");
+  const photo = hero.locator("img");
+  const initialSource = await photo.getAttribute("src");
+  await hero.getByRole("button", { name: "Foto hero berikutnya" }).click();
+  await expect(status).toContainText("02 / 03");
+  await expect(photo).not.toHaveAttribute("src", initialSource!);
+  await hero.getByRole("button", { name: "Foto hero sebelumnya" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(status).toContainText("01 / 03");
+  await page.keyboard.press("Enter");
+  await expect(status).toContainText("03 / 03");
+  await hero.getByRole("button", { name: "Foto 1:", exact: false }).click();
+  await expect(status).toContainText("01 / 03");
+  await hero.locator(".hero-background").dispatchEvent("touchstart", {
+    changedTouches: [{ identifier: 0, clientX: 260, clientY: 200 }],
+  });
+  await hero.locator(".hero-background").dispatchEvent("touchend", {
+    changedTouches: [{ identifier: 0, clientX: 100, clientY: 205 }],
+  });
+  await expect(status).toContainText("02 / 03");
+  await hero.getByRole("link", { name: "Jelajahi koleksi" }).click();
+  await expect(page).toHaveURL(/#koleksi$/);
+  await expect(page.locator(".header")).toHaveClass(/header-scrolled/);
+});
+
 test("contextual photos load without decorative stars or guide controls", async ({
   page,
 }) => {
