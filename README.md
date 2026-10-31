@@ -1,5 +1,7 @@
 # Alma Cookies
 
+Hero slides pair each photo with its own headline, eyebrow, and destination (collection, close-up study, gifting). Manual next/previous, indicators, and swipes use directional horizontal transitions; reduced-motion users get instant image changes. There is no autoplay.
+
 Visible “Foto referensi” badges and “Design preview” banners have been removed at the owner's request. Photos remain third-party stock assets, not verified Alma products; source credits and shooting guidance remain in `public/references/SOURCES.md` and `src/lib/photo-references.ts`. Collection concepts and unavailable business details remain identified; removing display labels does not make this a verified production catalog.
 
 A responsive Indonesian-first design preview built with Next.js App Router, TypeScript, Tailwind CSS, Motion, and Radix UI. Read `AGENTS.md` and `lastcrumb.com-design.md` for project directives and visual direction.

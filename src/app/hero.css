@@ -33,6 +33,9 @@
   position: absolute;
   inset: 0;
 }
+.hero-image-layer[aria-hidden="true"] {
+  pointer-events: none;
+}
 .hero-image-layer img {
   object-fit: cover;
   object-position: center 56%;
@@ -148,7 +151,7 @@
     align-items: flex-end;
   }
   .hero-gallery .hero-copy h1 {
-    font-size: clamp(42px, 10.5vw, 68px);
+    font-size: clamp(32px, 9.5vw, 64px);
     margin: 20px 0 26px;
   }
   .hero-gallery .hero-copy > .eyebrow {

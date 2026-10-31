@@ -116,6 +116,7 @@ export function InsideJar() {
     <section
       className="inside-section section-light"
       aria-labelledby="inside-title"
+      id="inside-the-jar"
     >
       <div className={`inside-visual inside-${detail.mode}`}>
         <div className="inside-grid" aria-hidden="true" />

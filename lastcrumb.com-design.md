@@ -181,6 +181,8 @@ Do not invent products, packaging, ingredients, certifications, or baking claims
 
 ### A. Statement Hero — Dark
 
+Each hero slide has distinct editorial copy and CTA: collection / “Kebaikan kecil. Untuk dibagikan.”, detail / “Jeda sejenak. Nikmati momennya.”, and gifting / “Sebuah perhatian. Banyak makna.” Images slide horizontally with navigation direction and copy makes a restrained coordinated entrance. Keep controls stationary, do not autoplay, and remove sliding for reduced-motion users.
+
 Original Alma wordmark, restrained navigation, a short headline, and one strong product composition. Keep a clear collection CTA visible without waiting for animation.
 
 The current preview uses an edge-to-edge photographic hero rather than a split layout. Ivory copy and an outlined collection CTA sit on a dark scrim at the left; overlaid navigation becomes solid charcoal on scroll. A manual three-slide gallery covers jars, cookie texture, and gifting, with progress buttons at the lower left and count/arrow controls at the lower right. Support touch swipes without interfering with vertical scrolling; do not auto-rotate. Mobile uses a portrait crop with copy lower in the frame. Keep the stock-reference disclosure visible until actual Alma imagery is available. This adopts the supplied reference's visual hierarchy, not its seasonal styling or product claims.

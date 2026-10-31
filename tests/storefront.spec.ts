@@ -37,16 +37,28 @@ test("hero gallery supports slide controls, keyboard, swipe and collection navig
   const hero = page.getByRole("region", { name: "Inspirasi Alma" });
   const status = hero.getByRole("status");
   await expect(status).toContainText("01 / 03");
-  const photo = hero.locator("img");
+  const photo = hero.locator('[data-active="true"] img');
   const initialSource = await photo.getAttribute("src");
   await hero.getByRole("button", { name: "Foto hero berikutnya" }).click();
   await expect(status).toContainText("02 / 03");
+  await expect(hero.getByRole("heading", { level: 1 })).toContainText(
+    "Jeda sejenak.",
+  );
+  await expect(
+    hero.getByRole("link", { name: "Lihat lebih dekat" }),
+  ).toHaveAttribute("href", "#inside-the-jar");
   await expect(photo).not.toHaveAttribute("src", initialSource!);
   await hero.getByRole("button", { name: "Foto hero sebelumnya" }).focus();
   await page.keyboard.press("Enter");
   await expect(status).toContainText("01 / 03");
   await page.keyboard.press("Enter");
   await expect(status).toContainText("03 / 03");
+  await expect(hero.getByRole("heading", { level: 1 })).toContainText(
+    "Sebuah perhatian.",
+  );
+  await expect(
+    hero.getByRole("link", { name: "Jelajahi bingkisan" }),
+  ).toHaveAttribute("href", "#bingkisan");
   await hero.getByRole("button", { name: "Foto 1:", exact: false }).click();
   await expect(status).toContainText("01 / 03");
   await hero.locator(".hero-background").dispatchEvent("touchstart", {
@@ -56,6 +68,7 @@ test("hero gallery supports slide controls, keyboard, swipe and collection navig
     changedTouches: [{ identifier: 0, clientX: 100, clientY: 205 }],
   });
   await expect(status).toContainText("02 / 03");
+  await hero.getByRole("button", { name: "Foto 1:", exact: false }).click();
   await hero.getByRole("link", { name: "Jelajahi koleksi" }).click();
   await expect(page).toHaveURL(/#koleksi$/);
   await expect(page.locator(".header")).toHaveClass(/header-scrolled/);
@@ -65,7 +78,7 @@ test("contextual photos load without decorative stars or guide controls", async 
   page,
 }) => {
   await page.goto("/");
-  const photo = page.locator(".hero-visual img");
+  const photo = page.locator('.hero-visual [data-active="true"] img');
   await expect(photo).toBeVisible();
   await expect
     .poll(() =>
