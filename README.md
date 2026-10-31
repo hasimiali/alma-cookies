@@ -1,5 +1,13 @@
 # Alma Cookies
 
+## Custom jar and parcel configurator
+
+`/#racik` provides a local-only interactive prototype. One cookie type is allowed per jar. Parcel jar types/counts are fixed by typed fixtures in `src/lib/configurator.ts`; shoppers choose the cookie for each slot, not the parcel structure. Future admin/backend catalog integration is deferred to a separately authorized repository; no backend, admin editor, order API, or payment integration is included here.
+
+All configurator options are explicitly named examples, with SVG simulation rather than claims about real Alma packaging or recipes. No price, weight, or availability is invented. Replace fixtures with verified catalog data and provide consistent jar/contents assets for photographic rendering later.
+
+Complete recipes can be saved, reopened, and deleted in this browser (maximum 10). Storage failures are reported; saves are not orders/reservations and do not sync across devices. Switching packages keeps each package's draft for the current session; only explicitly saved complete recipes persist after reload. Catalog changes invalidate incompatible saved recipes. Run `npm run test:unit` for recipe validation and `npm run test:e2e` for browser flows.
+
 Hero slides pair each photo with its own headline, eyebrow, and destination (collection, close-up study, gifting). Manual next/previous, indicators, and swipes use directional horizontal transitions; reduced-motion users get instant image changes. There is no autoplay.
 
 Visible “Foto referensi” badges and “Design preview” banners have been removed at the owner's request. Photos remain third-party stock assets, not verified Alma products; source credits and shooting guidance remain in `public/references/SOURCES.md` and `src/lib/photo-references.ts`. Collection concepts and unavailable business details remain identified; removing display labels does not make this a verified production catalog.

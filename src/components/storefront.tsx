@@ -8,6 +8,7 @@ import { MotionConfig, motion } from "motion/react";
 import { collections } from "@/lib/collections";
 import { ProductArt } from "./product-art";
 import { Hero } from "./hero";
+import { Configurator } from "./configurator";
 import {
   BrandStrip,
   FeaturedCollection,
@@ -119,6 +120,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
       >
         <Brand />
         <nav className="desktop-nav" aria-label="Navigasi utama">
+          <Link href="/#racik">Racik pilihanmu</Link>
           <Link href="/#koleksi">Koleksi</Link>
           <Link href="/#bingkisan">Bingkisan</Link>
           <Link href="/#cerita">Tentang Alma</Link>
@@ -218,6 +220,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
                 <Dialog.Description>Pilih bagian website.</Dialog.Description>
                 <nav aria-label="Navigasi seluler">
                   {[
+                    ["Racik pilihanmu", "/#racik"],
                     ["Koleksi", "/#koleksi"],
                     ["Bingkisan", "/#bingkisan"],
                     ["Tentang Alma", "/#cerita"],
@@ -404,6 +407,7 @@ export function Storefront() {
             mengikuti konfirmasi tim Alma.
           </p>
         </section>
+        <Configurator />
         <FeaturedCollection />
         <InsideJar />
         <Ritual />

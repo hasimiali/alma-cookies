@@ -213,6 +213,10 @@ Explain availability, lead times, delivery coverage, storage, and allergens usin
 
 ## 7. Dynamic Experience
 
+### Custom selection prototype
+
+The owner confirmed one cookie type per jar, fixed admin-defined jar slots per parcel, and local saved recipes only for now. The catalog is unavailable, so the configurator uses explicitly labeled example jar/cookie/parcel fixtures and interactive SVG simulations, not fabricated Alma products. Changing the jar updates its shape; selecting a cookie changes contents; parcel slots are independently selectable without allowing customers to change the fixed jar types or count. Preserve each package's session draft, require every slot before saving, and allow reopening/deleting browser-local recipes. No checkout, WhatsApp flow, backend, or admin repository is implemented at this stage.
+
 Motion should reveal the product, respond to intent, and improve shopping. It should not exist merely to demonstrate animation.
 
 ### Hero

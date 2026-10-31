@@ -2,6 +2,7 @@
 @import "./editorial.css";
 @import "./photography.css";
 @import "./hero.css";
+@import "./configurator.css";
 
 :root {
   --charcoal: #171310;
