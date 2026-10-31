@@ -3,6 +3,7 @@
 @import "./photography.css";
 @import "./hero.css";
 @import "./configurator.css";
+@import "./photo-guide.css";
 
 :root {
   --charcoal: #171310;

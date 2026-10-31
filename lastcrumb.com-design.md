@@ -161,6 +161,8 @@ Use uppercase explicitly for short utility labels; weight and letter spacing alo
 
 ## 5. Photography and Art Direction
 
+The owner requested a dedicated `/panduan-foto` production guide, accessed from a restrained lower-right link. This is a separate page, not the removed overlay/toggle. It uses existing website stock photos as explicitly identified examples and shares the configurator's jar illustration for interactive mockups. Include camera/lighting, per-section shot lists, jar/cookie layer requirements, fixed parcel slot mapping, master/export specifications, and a handoff checklist. Do not add reference badges back to the storefront. Hide the link during modal dialogs and on the guide page itself.
+
 Owner-requested presentation update: remove all visible “Foto referensi” and “Design preview” banners/badges, including the hero disclosure. This supersedes earlier instructions below to display reference labels. Keep stock provenance in documentation, use descriptive alt text without branding stock products as Alma, and retain concept/availability information where business details are unconfirmed.
 
 **Photography supplies the richness; the interface stays quiet.**

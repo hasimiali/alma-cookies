@@ -34,7 +34,7 @@ function snapshot() {
 }
 const serverSnapshot = () => "[]";
 
-function JarVisual({ jar, cookie }: { jar: JarId; cookie?: CookieId }) {
+export function JarVisual({ jar, cookie }: { jar: JarId; cookie?: CookieId }) {
   const item = cookieOptions.find((entry) => entry.id === cookie);
   return (
     <svg

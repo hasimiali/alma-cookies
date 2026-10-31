@@ -1,5 +1,9 @@
 # Alma Cookies
 
+## Photography production guide
+
+The lower-right “Panduan foto” link opens `/panduan-foto`, a dedicated Indonesian shooting guide with current website photo examples, credits, hero composition mockup, interactive jar/parcel SVG mockups shared with the configurator, camera/lighting recommendations, shot lists, compositing options, file naming, delivery specifications, and approval checklist. Examples are explicitly identified on the guide, without reintroducing stock badges on the storefront. The link hides while dialogs are open and on the guide itself. The guide does not save or modify customer recipes. Final assets/catalog still require Alma approval and frontend asset integration.
+
 ## Custom jar and parcel configurator
 
 `/#racik` provides a local-only interactive prototype. One cookie type is allowed per jar. Parcel jar types/counts are fixed by typed fixtures in `src/lib/configurator.ts`; shoppers choose the cookie for each slot, not the parcel structure. Future admin/backend catalog integration is deferred to a separately authorized repository; no backend, admin editor, order API, or payment integration is included here.
