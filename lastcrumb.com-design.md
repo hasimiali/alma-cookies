@@ -299,6 +299,14 @@ Defer custom 3D, elaborate scroll choreography, and unsupported product customiz
 
 ## 12. Assets and Business Details to Confirm
 
+### Expanded Editorial Homepage
+
+The implemented preview expands the original sequence with a brand strip, selectable featured collection, interactive close-up study, serving ritual, illustrated sharing moment, and horizontal editorial journal. These create a more varied, exploratory rhythm inspired by Last Crumb without copying its sections or making unsupported production claims. Hero entry motion, a sticky navigation bar, controlled product transitions, and a small scroll-linked headline supply movement; reduced-motion users retain the same content and controls without decorative travel.
+
+Until real assets are supplied, close-ups and lifestyle compositions remain explicitly labeled illustrations. The journal is a set of proposed editorial themes, not actual Instagram posts or customer stories. Community reviews and behind-the-scenes photography remain deferred until authentic content and permissions exist. No automatic carousel, continuous marquee, checkout, or video footage is fabricated.
+
+### Launch Dependencies
+
 - Approved logo files and any approved monochrome versions.
 - Licensed fonts and the available webfont weights.
 - Product names, prices, sizes, variants, and availability.

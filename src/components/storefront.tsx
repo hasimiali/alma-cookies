@@ -7,6 +7,14 @@ import * as Accordion from "@radix-ui/react-accordion";
 import { MotionConfig, motion } from "motion/react";
 import { collections } from "@/lib/collections";
 import { ProductArt } from "./product-art";
+import {
+  BrandStrip,
+  FeaturedCollection,
+  InsideJar,
+  Ritual,
+  SharingMoment,
+  Journal,
+} from "./editorial-sections";
 
 const storageKey = "alma-preview-saved";
 const savedEvent = "alma-saved-change";
@@ -353,6 +361,7 @@ export function Storefront() {
             </a>
           </div>
         </section>
+        <BrandStrip />
         <section className="collection section-light" id="koleksi">
           <Reveal>
             <div className="section-intro">
@@ -428,6 +437,9 @@ export function Storefront() {
             bukan katalog produk final.
           </p>
         </section>
+        <FeaturedCollection />
+        <InsideJar />
+        <Ritual />
         <section id="bingkisan" className="gifting">
           <div className="gift-visual">
             <div className={`gift-art-frame tone-${giftView}`}>
@@ -455,7 +467,7 @@ export function Storefront() {
             </span>
           </div>
           <Reveal className="gift-copy">
-            <span className="eyebrow">02 / BETTER WHEN SHARED</span>
+            <span className="eyebrow">05 / BETTER WHEN SHARED</span>
             <h2>
               Bukan sekadar
               <br />
@@ -481,9 +493,10 @@ export function Storefront() {
             </div>
           </Reveal>
         </section>
+        <SharingMoment />
         <section className="story section-light" id="cerita">
           <Reveal>
-            <span className="eyebrow">03 / A NOTE FROM ALMA</span>
+            <span className="eyebrow">07 / A NOTE FROM ALMA</span>
             <div className="story-layout">
               <h2>
                 Yang manis
@@ -520,6 +533,7 @@ export function Storefront() {
             </div>
           </Reveal>
         </section>
+        <Journal />
         <section className="information section-light" id="informasi">
           <div>
             <span className="eyebrow">A FEW THINGS TO KNOW</span>

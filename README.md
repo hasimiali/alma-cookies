@@ -2,6 +2,8 @@
 
 A responsive Indonesian-first design preview built with Next.js App Router, TypeScript, Tailwind CSS, Motion, and Radix UI. Read `AGENTS.md` and `lastcrumb.com-design.md` for project directives and visual direction.
 
+The expanded homepage includes a hero, brand strip, collection grid, selectable featured collection, interactive “Inside the jar” study, serving ritual, gifting, illustrated sharing moment, brand note, horizontal journal, FAQs, and closing footer. The ritual is a serving concept, not a manufacturing claim. Journal cards are explicitly labeled editorial placeholders—not scraped Instagram posts, testimonials, or invented staff stories. Native horizontal scrolling, arrow controls, and reduced-motion support keep exploration accessible without scroll hijacking.
+
 ## Run locally
 
 Requires Node.js 22 LTS and npm.

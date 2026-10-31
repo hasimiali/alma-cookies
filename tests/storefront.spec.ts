@@ -30,6 +30,37 @@ test("catalog filters, saved selections, persistence and dialog keyboard handlin
   await expect(page.getByRole("dialog")).toContainText("Belum ada pilihan");
 });
 
+test("editorial chapters respond to collection and detail selection", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const featured = page.getByRole("region", {
+    name: "Small jar. Big feeling.",
+  });
+  await featured.getByRole("button", { name: /Toples Pilihan/ }).click();
+  await expect(featured.getByRole("heading", { level: 3 })).toHaveText(
+    "Toples Pilihan",
+  );
+  await expect(
+    featured.getByRole("link", { name: "Jelajahi Toples Pilihan" }),
+  ).toHaveAttribute("href", "/koleksi/toples-pilihan");
+  await page.getByRole("button", { name: "02 / DETAIL", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Little details." }),
+  ).toBeVisible();
+  await expect(page.locator(".inside-visual")).toHaveClass(/inside-detail/);
+  await page.getByRole("button", { name: "Cerita berikutnya" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cerita sebelumnya" }),
+  ).toBeEnabled();
+  await expect(page.locator(".journal-card")).toHaveCount(3);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
 test("product routes, FAQ and layout work with reduced motion", async ({
   page,
 }) => {
@@ -43,9 +74,9 @@ test("product routes, FAQ and layout work with reduced motion", async ({
   );
   await page.getByRole("link", { name: "← Kembali ke koleksi" }).click();
   await page.getByRole("button", { name: "Bagaimana cara memesan?" }).click();
-  await expect(page.getByRole("region")).toContainText(
-    "belum menerima transaksi",
-  );
+  await expect(
+    page.getByRole("region", { name: "Bagaimana cara memesan?" }),
+  ).toContainText("belum menerima transaksi");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
