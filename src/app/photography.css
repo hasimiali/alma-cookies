@@ -13,8 +13,6 @@
   position: absolute;
   bottom: 12px;
   left: 12px;
-  right: 12px;
-  width: max-content;
   max-width: calc(100% - 24px);
   font-size: 8px;
   line-height: 1.6;
@@ -24,104 +22,20 @@
   color: #f5f0e7;
   z-index: 3;
 }
-.photo-direction {
-  display: none;
-  position: absolute;
-  inset: auto 12px 48px;
-  padding: 16px;
-  background: #f5f0e7f5;
-  color: #261d17;
-  z-index: 6;
-  max-height: 70%;
-  overflow: auto;
-}
-.photo-direction > p {
-  font-size: 12px;
-  line-height: 1.7;
-  margin-top: 10px;
-}
-.photo-credit {
-  display: block;
-  font-size: 10px;
-  margin-top: 12px;
-}
-.photo-guide-controls {
-  position: fixed;
-  bottom: 16px;
-  right: 16px;
-  background: #f5f0e7;
-  color: #261d17;
-  z-index: 40;
-  border: 1px solid #786858;
-  box-shadow: 0 4px 20px #0003;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 6px 12px;
-}
-.guide-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.guide-toggle input {
-  width: 18px;
-  height: 18px;
-  accent-color: #261d17;
-}
-.guide-source-trigger {
-  background: none;
-  border: 0;
-  border-left: 1px solid #8c7b68;
-  padding: 8px 0 8px 14px;
-  min-height: 44px;
-  font-size: 11px;
-}
-.photo-guide-sheet .sheet-top h2 {
-  font-size: 25px;
-  letter-spacing: -0.04em;
-}
-.guide-shot-list {
-  margin: 28px 0;
-}
-.guide-shot-list article {
-  padding: 22px 0;
-  border-bottom: 1px solid #c5b7a4;
-}
-.guide-shot-list h3 {
-  font-size: 15px;
-  letter-spacing: 0.08em;
-}
-.guide-shot-list p {
-  font-size: 13px;
-  line-height: 1.8;
-  margin: 12px 0;
-  color: #6c5b4d;
-}
-.guide-shot-list a {
-  display: inline-block;
-  font-size: 12px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: 8px 0;
-}
-.photo-guide-sheet > .fine-print {
-  margin-top: 20px;
-}
 .hero-visual .reference-photo:after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #17131066, transparent 45%),
-    linear-gradient(0deg, #17131099, transparent 35%);
+    linear-gradient(90deg, #17131055, transparent 45%),
+    linear-gradient(0deg, #17131088, transparent 35%);
   pointer-events: none;
 }
 .hero-visual .reference-badge {
   bottom: 100px;
+}
+.hero-visual .reference-image {
+  object-position: 50% 58%;
 }
 .product-image .image-disclaimer,
 .detail-art > .image-disclaimer,
@@ -138,23 +52,19 @@
   bottom: 25px;
 }
 .featured-object .reference-image {
-  object-position: center;
+  object-fit: contain;
+  background: #e3e1dd;
 }
 .featured-object .reference-badge {
   font-size: 7px;
 }
 .inside-visual .product-art {
   height: 100%;
+  transform: none;
 }
-.inside-detail > .product-art {
-  transform: scale(1.3);
-}
-.inside-serve > .product-art {
-  transform: scale(1.12) translateY(-3%);
-}
-.inside-detail .reference-badge,
-.inside-serve .reference-badge {
-  display: none;
+.inside-visual .reference-image {
+  object-fit: contain;
+  background: #e3e1dd;
 }
 .ritual-scene > .reference-photo {
   position: absolute;
@@ -164,7 +74,7 @@
   display: none;
 }
 .ritual-scene .reference-badge {
-  font-size: 6px;
+  font-size: 7px;
 }
 .moment-composition > .reference-photo {
   position: absolute;
@@ -204,31 +114,29 @@
   max-width: 45%;
   line-height: 1.6;
 }
-body:has(#photo-guide-toggle:checked) .photo-direction {
-  display: block;
+.journal-art {
+  padding: 0;
 }
-body:has(#photo-guide-toggle:checked) .inside-visual > .product-art {
-  transform: none;
+.journal-art > .reference-photo {
+  position: absolute;
+  inset: 0;
 }
-body:has(#photo-guide-toggle:checked) .saved-art .photo-direction {
-  display: none;
+.brand-strip > span:nth-child(even) {
+  font-size: inherit;
 }
-.footer {
-  padding-bottom: 95px;
+.journal-art .reference-image {
+  object-position: center;
+}
+.photo-classic .reference-image,
+.photo-cocoa .reference-image {
+  object-position: center 58%;
 }
 @media (max-width: 760px) {
-  .photo-guide-controls {
-    bottom: 10px;
-    right: 10px;
-    left: 10px;
-    justify-content: space-between;
-    padding: 4px 12px;
+  .brand-strip > span:nth-child(even) {
+    font-size: inherit;
   }
   .featured-object {
     inset: 10px 20px 170px;
-  }
-  .photo-direction > p {
-    font-size: 11px;
   }
   .hero-visual .reference-badge {
     bottom: 78px;
@@ -247,9 +155,6 @@ body:has(#photo-guide-toggle:checked) .saved-art .photo-direction {
     background: linear-gradient(180deg, #171310cc, #17131099 60%, #17131044);
   }
   .reference-badge {
-    font-size: 7px;
-  }
-  .ritual-scene .reference-badge {
     font-size: 7px;
   }
 }

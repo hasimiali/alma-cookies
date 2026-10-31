@@ -324,10 +324,7 @@ export function Storefront() {
       <main id="main">
         <section className="hero">
           <div className="hero-copy">
-            <span className="eyebrow">
-              <span className="tiny-star">✳</span> ALMA COOKIES / UNTUK MOMEN
-              BERARTI
-            </span>
+            <span className="eyebrow">ALMA COOKIES / UNTUK MOMEN BERARTI</span>
             <h1>
               Kebaikan kecil,
               <br />
@@ -484,7 +481,6 @@ export function Storefront() {
               Jelajahi konsep bingkisan <Arrow />
             </Link>
             <div className="gift-footnote">
-              <span>✳</span>
               <p>
                 Perhatian kecil.
                 <br />
@@ -506,9 +502,6 @@ export function Storefront() {
                 <em>cookies-nya.</em>
               </h2>
               <div className="story-copy">
-                <span className="story-star" aria-hidden="true">
-                  ✳
-                </span>
                 <p className="large-copy">
                   Tapi juga momen ketika kita duduk bersama, membuka toples, dan
                   mulai bercerita.

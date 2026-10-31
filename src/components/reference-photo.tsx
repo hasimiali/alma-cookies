@@ -22,15 +22,6 @@ export function ReferencePhoto({
       <span className="reference-badge">
         FOTO REFERENSI · BUKAN PRODUK ALMA
       </span>
-      <div className="photo-direction">
-        <span className="eyebrow">
-          ARAHAN PEMOTRETAN / {photo.toUpperCase()}
-        </span>
-        <p>{item.brief}</p>
-        <span className="photo-credit">
-          {item.author} / Pexels · sumber di Panduan foto
-        </span>
-      </div>
     </div>
   );
 }

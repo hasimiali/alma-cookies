@@ -2,7 +2,7 @@
 
 A responsive Indonesian-first design preview built with Next.js App Router, TypeScript, Tailwind CSS, Motion, and Radix UI. Read `AGENTS.md` and `lastcrumb.com-design.md` for project directives and visual direction.
 
-The expanded homepage includes a hero, brand strip, collection grid, selectable featured collection, interactive “Inside the jar” study, serving ritual, gifting, illustrated sharing moment, brand note, horizontal journal, FAQs, and closing footer. The ritual is a serving concept, not a manufacturing claim. Journal cards are explicitly labeled editorial placeholders—not scraped Instagram posts, testimonials, or invented staff stories. Native horizontal scrolling, arrow controls, and reduced-motion support keep exploration accessible without scroll hijacking.
+The expanded homepage includes a hero, brand strip, collection grid, selectable featured collection, interactive “Inside the jar” study, serving ritual, gifting, photographic sharing moment, brand note, horizontal journal, FAQs, and closing footer. The ritual is a serving concept, not a manufacturing claim. Journal cards use labeled reference photos—not scraped Instagram posts, testimonials, or invented staff stories. Native horizontal scrolling, arrow controls, and reduced-motion support keep exploration accessible without scroll hijacking.
 
 ## Run locally
 
@@ -34,14 +34,14 @@ At initial setup, `npm audit --omit=dev` reports zero production advisories. The
 
 **This is not a live commerce site.** All three collection records are explicitly labeled concepts, not verified products. Main visuals now use locally hosted Pexels reference photos with Next.js responsive image optimization, not Alma product photography or final packaging. Every image is labeled as a reference. The plain text brand treatment is temporary—not a recreation of the original script logo. Proposed brand copy is awaiting approval. No prices, ingredients, reviews, certifications, shipping promises, payment, or WhatsApp number have been invented.
 
-Enable “Panduan foto” in the floating review controls to show shooting directions on each reference image. “Shot list & sumber” opens the full brief and attribution links. Source IDs, creator credits, license notes, and limitations are recorded in `public/references/SOURCES.md`; mapping and briefs live in `src/lib/photo-references.ts`. References demonstrate lighting/composition, not Alma's recipes or sizes. Gifting still requires real closed/open packaging images; team/journal placeholders are deliberately not replaced with stock people. Photo guidance uses a CSS checkbox toggle so it also works without client-side JavaScript.
+Photography guidance is documentation-only: source IDs, credits, and license notes are in `public/references/SOURCES.md`; shooting briefs are in `src/lib/photo-references.ts`. There are no floating guide controls. Jar collections show jars containing cookies, gifting shows a cookie box, detail controls select distinct photographs, and all journal cards have contextual reference photos. The first journal story is a generic serving moment, not an invented Alma staff story. Stock recipes and seasonal decorations are not Alma product claims. Real closed/open Alma packaging photography is still required.
 
 The interactive “Pilihan saya” feature is a local inspiration list, not a cart. It stores collection slugs in browser local storage, with no backend submission. Orders are deliberately not enabled. The only external contact destination is the Instagram account supplied by the user.
 
 Before launch:
 
 - Supply approved logo assets and real product/packaging/team photography.
-- Replace concept records in `src/lib/collections.ts` with verified products and stock references with approved Alma photographs. Remove client-review guide controls when launching.
+- Replace concept records in `src/lib/collections.ts` with verified products and stock references with approved Alma photographs.
 - Confirm names, prices, weights, variants, ingredients, allergens, availability, storage, and delivery details.
 - Approve brand copy and confirm website language.
 - Confirm the ordering/payment flow before implementing a real cart or WhatsApp handoff.

@@ -30,7 +30,7 @@ test("catalog filters, saved selections, persistence and dialog keyboard handlin
   await expect(page.getByRole("dialog")).toContainText("Belum ada pilihan");
 });
 
-test("photo references load and client shooting guidance is available", async ({
+test("contextual photos load without decorative stars or guide controls", async ({
   page,
 }) => {
   await page.goto("/");
@@ -41,14 +41,27 @@ test("photo references load and client shooting guidance is available", async ({
       photo.evaluate((image) => (image as HTMLImageElement).naturalWidth),
     )
     .toBeGreaterThan(0);
-  await page.getByRole("checkbox", { name: "Panduan foto" }).check();
-  await expect(page.locator(".hero-visual .photo-direction")).toBeVisible();
-  await page.getByRole("button", { name: "Shot list & sumber" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Lisa Fotios");
-  await expect(page.getByRole("dialog")).toContainText("TIM, TOKO & JOURNAL");
-  await page.keyboard.press("Escape");
-  await page.getByRole("checkbox", { name: "Panduan foto" }).uncheck();
-  await expect(page.locator(".hero-visual .photo-direction")).toBeHidden();
+  await expect(
+    page.getByRole("checkbox", { name: "Panduan foto" }),
+  ).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("✳");
+  await expect(page.locator(".featured-object img")).toHaveAttribute(
+    "alt",
+    /Toples kaca/,
+  );
+  const inside = page.locator(".inside-visual img");
+  const initialSource = await inside.getAttribute("src");
+  await page.getByRole("button", { name: "02 / DETAIL", exact: true }).click();
+  await expect(inside).not.toHaveAttribute("src", initialSource!);
+  await expect(page.locator(".journal-card img")).toHaveCount(3);
+  for (const image of await page.locator(".journal-card img").all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate((element) => (element as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  }
 });
 
 test("editorial chapters respond to collection and detail selection", async ({

@@ -16,9 +16,7 @@ export function BrandStrip() {
   return (
     <div className="brand-strip" aria-label="Little moments. Lasting memories.">
       <span>LITTLE MOMENTS.</span>
-      <span aria-hidden="true">✳</span>
       <span>LASTING MEMORIES.</span>
-      <span aria-hidden="true">✳</span>
       <a href="#ritual">THE ALMA WAY ↗</a>
     </div>
   );
@@ -42,17 +40,19 @@ export function FeaturedCollection() {
           Untuk momen yang terasa besar.
         </p>
         <div className="feature-picker" aria-label="Pilih konsep unggulan">
-          {collections.map((entry, i) => (
-            <button
-              key={entry.slug}
-              aria-pressed={i === index}
-              onClick={() => setIndex(i)}
-            >
-              <span>0{i + 1}</span>
-              {entry.name}
-              <span aria-hidden="true">↗</span>
-            </button>
-          ))}
+          {collections
+            .filter((entry) => entry.category === "jar")
+            .map((entry, i) => (
+              <button
+                key={entry.slug}
+                aria-pressed={i === index}
+                onClick={() => setIndex(i)}
+              >
+                <span>0{i + 1}</span>
+                {entry.name}
+                <span aria-hidden="true">↗</span>
+              </button>
+            ))}
         </div>
       </div>
       <div className="featured-stage">
@@ -121,7 +121,11 @@ export function InsideJar() {
     >
       <div className={`inside-visual inside-${detail.mode}`}>
         <div className="inside-grid" aria-hidden="true" />
-        <ProductArt />
+        <div className="product-art">
+          <ReferencePhoto
+            photo={index === 0 ? "classic" : index === 1 ? "detail" : "serve"}
+          />
+        </div>
         <span className="crosshair crosshair-one" aria-hidden="true">
           +
         </span>
@@ -189,7 +193,7 @@ export function Ritual() {
       </div>
       <div className="ritual-steps">
         {[
-          ["01", "Buka.", "Mulai dari satu toples.", "open"],
+          ["01", "Ambil.", "Mulai dari satu toples.", "open"],
           ["02", "Sajikan.", "Beri ruang untuk jeda.", "plate"],
           ["03", "Bagikan.", "Sisakan waktu untuk cerita.", "share"],
         ].map(([number, title, copy, scene]) => (
@@ -198,10 +202,10 @@ export function Ritual() {
               <ReferencePhoto
                 photo={
                   number === "01"
-                    ? "classic"
+                    ? "take"
                     : number === "02"
-                      ? "ritual"
-                      : "moment"
+                      ? "serve"
+                      : "ritual"
                 }
               />
               <div className="ritual-plate" />
@@ -267,8 +271,9 @@ export function SharingMoment() {
 const journal = [
   {
     number: "01",
-    title: "Di balik Alma.",
-    caption: "Cerita orang dan tempat di balik setiap momen.",
+    title: "Sebelum disajikan.",
+    caption: "Referensi momen mengambil cookies dari toples.",
+    photo: "take" as const,
     scene: "people",
     tag: "THE PEOPLE",
   },
@@ -277,6 +282,7 @@ const journal = [
     title: "Sebuah tanda ingat.",
     caption: "Inspirasi berbagi untuk orang-orang terdekat.",
     scene: "gift",
+    photo: "gift" as const,
     tag: "THE GESTURE",
   },
   {
@@ -284,6 +290,7 @@ const journal = [
     title: "Di meja bersama.",
     caption: "Ruang kecil untuk cerita yang panjang.",
     scene: "table",
+    photo: "moment" as const,
     tag: "THE MOMENT",
   },
 ];
@@ -365,16 +372,7 @@ export function Journal() {
         {journal.map((entry) => (
           <article key={entry.number} className="journal-card">
             <div className={`journal-art journal-${entry.scene}`}>
-              <span className="eyebrow">ALMA JOURNAL / {entry.number}</span>
-              <div className="journal-shape" aria-hidden="true" />
-              <strong>
-                {entry.tag.split(" ")[0]}
-                <br />
-                <em>{entry.tag.split(" ")[1]}.</em>
-              </strong>
-              <span className="journal-placeholder">
-                PLACEHOLDER EDITORIAL — BUKAN FOTO ASLI
-              </span>
+              <ReferencePhoto photo={entry.photo} />
             </div>
             <div className="journal-card-heading">
               <h3>{entry.title}</h3>

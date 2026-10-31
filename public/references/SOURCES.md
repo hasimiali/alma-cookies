@@ -15,6 +15,21 @@ Source discovery: Pexels photo 230325's related-photo listings link the other fi
 
 License: https://www.pexels.com/license/ (reviewed 2026-11-01). Free use, modification, and website use permitted; attribution appreciated, not required. Do not imply endorsement, resell unaltered copies, or redistribute as a stock service. These are attributed website-preview assets, not a stock collection for redistribution.
 
-The gifting image shows tied cookies on wood, not a hamper: material/light inspiration only. Obtain Alma closed/open packaging photos. Ritual references are independent photographs, not a sequential shoot. Journal/team placeholders remain nonphotographic until authentic approved imagery exists. Do not infer Alma's recipes or cookie sizes from these references.
+The earlier gifting research image (`13081138.jpg`) shows tied cookies on wood and is no longer used. Current gifting uses a cookie gift box, and journal cards now have contextual reference photos. Obtain Alma closed/open packaging photos and authentic approved team imagery before publishing actual brand stories. Ritual references are independent photographs, not a sequential shoot. Do not infer Alma's recipes or cookie sizes from these references.
 
-See “Panduan foto” on the site for shooting instructions and source links.
+## Contextual photo revision
+
+The current website no longer has photography-guide UI. Shot briefs remain in `src/lib/photo-references.ts`. Earlier files above are retained as unused research references; current mapping uses the following additional photos:
+
+| File | Creator | Source |
+| --- | --- | --- |
+| `4078173.jpg` | Anna Guerrero | https://www.pexels.com/photo/person-holding-clear-glass-jar-with-cookies-4078173/ |
+| `4078165.jpg` | Anna Guerrero | https://www.pexels.com/photo/person-holding-glass-cookie-jar-4078165/ |
+| `6150654.jpg` | cottonbro studio | https://www.pexels.com/photo/a-woman-holding-a-broken-cookie-6150654/ |
+| `6150649.jpg` | cottonbro studio | https://www.pexels.com/photo/a-woman-breaking-a-cookie-6150649/ |
+| `6150645.jpg` | cottonbro studio | https://www.pexels.com/photo/woman-in-white-long-sleeves-holding-a-brown-cookie-6150645/ |
+| `4110528.jpg` | Polina Tankilevitch | https://www.pexels.com/photo/a-person-holding-a-chocolate-chip-cookies-4110528/ |
+| `4187560.jpg` | Polina Tankilevitch | https://www.pexels.com/photo/close-up-photo-of-cookies-on-a-ceramic-plate-4187560/ |
+| `13461806.jpg` | Cristina Tiris | https://www.pexels.com/photo/a-box-of-cookies-with-creative-designs-13461806/ |
+
+These additions were downloaded at maximum width 1600px under the same Pexels license. Anna Guerrero's jar page and cottonbro's 6150654 page were inspected, including linked related photos/creator slugs; Cristina Tiris's box page was located through search. Biscotti, chocolate-chip cookies, glass jars, Easter decorations, and models are references only, not Alma's catalog or employees. The ritual now says “Ambil” to match the hand-taking-cookie photograph; it does not pretend to show a lid being opened. The featured jar selector excludes gift boxes to keep its headline accurate.
