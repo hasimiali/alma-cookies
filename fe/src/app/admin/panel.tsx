@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Dropdown } from "@/components/ui/dropdown";
 import { OperationsPanel } from "./operations-panel";
+import { DataList } from "./data-list";
 
 type Unit = { id: string; code: string; name: string };
 type Supplier = { id: string; name: string; contact?: string };
@@ -695,55 +696,71 @@ export function AdminPanel() {
                     </label>
                     <span>{filtered.length} barang</span>
                   </div>
-                  <div className="admin-table">
-                    <table>
-                      <caption>Saldo bahan dan kemasan</caption>
-                      <thead>
-                        <tr>
-                          <th>Barang / SKU</th>
-                          <th>Jenis</th>
-                          <th>Jumlah</th>
-                          <th>Biaya masuk</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filtered.map((item) => (
-                          <tr key={item.id}>
-                            <td>
-                              <strong>{item.name}</strong>
-                              <small>{item.sku}</small>
-                            </td>
-                            <td>
-                              <span className="admin-pill">
-                                {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
-                              </span>
-                            </td>
-                            <td>
-                              {item.quantity} {item.unit.code}
-                            </td>
-                            <td>{money(item.incomingCost)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <div className="admin-stock-cards">
-                    {filtered.map((item) => (
-                      <article key={item.id}>
-                        <strong>{item.name}</strong>
-                        <small>
-                          {item.sku} ·{" "}
-                          {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
-                        </small>
-                        <div>
-                          <span>
-                            {item.quantity} {item.unit.code}
-                          </span>
-                          <span>{money(item.incomingCost)}</span>
+                  <DataList
+                    key={`${search}-${filter}`}
+                    label="persediaan"
+                    hideSearch
+                    items={filtered}
+                    searchText={(item) =>
+                      `${item.name} ${item.sku} ${item.kind}`
+                    }
+                  >
+                    {(pageItems) => (
+                      <>
+                        <div className="admin-table">
+                          <table>
+                            <caption>Saldo bahan dan kemasan</caption>
+                            <thead>
+                              <tr>
+                                <th>Barang / SKU</th>
+                                <th>Jenis</th>
+                                <th>Jumlah</th>
+                                <th>Biaya masuk</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {pageItems.map((item) => (
+                                <tr key={item.id}>
+                                  <td>
+                                    <strong>{item.name}</strong>
+                                    <small>{item.sku}</small>
+                                  </td>
+                                  <td>
+                                    <span className="admin-pill">
+                                      {item.kind === "MATERIAL"
+                                        ? "Bahan"
+                                        : "Kemasan"}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    {item.quantity} {item.unit.code}
+                                  </td>
+                                  <td>{money(item.incomingCost)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
                         </div>
-                      </article>
-                    ))}
-                  </div>
+                        <div className="admin-stock-cards">
+                          {pageItems.map((item) => (
+                            <article key={item.id}>
+                              <strong>{item.name}</strong>
+                              <small>
+                                {item.sku} ·{" "}
+                                {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
+                              </small>
+                              <div>
+                                <span>
+                                  {item.quantity} {item.unit.code}
+                                </span>
+                                <span>{money(item.incomingCost)}</span>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </DataList>
                   {!filtered.length && (
                     <div className="admin-empty">
                       <h3>
@@ -771,32 +788,46 @@ export function AdminPanel() {
                           ? "Daftar supplier"
                           : "Barang terdaftar"}
                     </h2>
-                    <ul className="admin-master-list">
-                      {section === "satuan"
-                        ? inventory.units.map((unit) => (
-                            <li key={unit.id}>
-                              <strong>{unit.code}</strong>
-                              <span>{unit.name}</span>
-                            </li>
-                          ))
-                        : section === "supplier"
-                          ? inventory.suppliers.map((supplier) => (
-                              <li key={supplier.id}>
-                                <strong>{supplier.name}</strong>
-                                <span>
-                                  {supplier.contact ?? "Kontak belum diisi"}
-                                </span>
-                              </li>
-                            ))
-                          : inventory.items.map((item) => (
-                              <li key={item.id}>
-                                <strong>{item.name}</strong>
-                                <span>
-                                  {item.sku} · {item.unit.code}
-                                </span>
-                              </li>
-                            ))}
-                    </ul>
+                    <DataList<Unit | Supplier | Item>
+                      key={section}
+                      label={title.toLowerCase()}
+                      items={
+                        section === "satuan"
+                          ? inventory.units
+                          : section === "supplier"
+                            ? inventory.suppliers
+                            : inventory.items
+                      }
+                    >
+                      {(pageItems) => (
+                        <ul className="admin-master-list">
+                          {section === "satuan"
+                            ? (pageItems as Unit[]).map((unit) => (
+                                <li key={unit.id}>
+                                  <strong>{unit.code}</strong>
+                                  <span>{unit.name}</span>
+                                </li>
+                              ))
+                            : section === "supplier"
+                              ? (pageItems as Supplier[]).map((supplier) => (
+                                  <li key={supplier.id}>
+                                    <strong>{supplier.name}</strong>
+                                    <span>
+                                      {supplier.contact ?? "Kontak belum diisi"}
+                                    </span>
+                                  </li>
+                                ))
+                              : (pageItems as Item[]).map((item) => (
+                                  <li key={item.id}>
+                                    <strong>{item.name}</strong>
+                                    <span>
+                                      {item.sku} · {item.unit.code}
+                                    </span>
+                                  </li>
+                                ))}
+                        </ul>
+                      )}
+                    </DataList>
                     {!(section === "satuan"
                       ? inventory.units.length
                       : section === "supplier"
@@ -1056,85 +1087,105 @@ export function AdminPanel() {
                     )}
                   </section>
                   <section className="admin-card admin-history">
-                    <h2>100 transaksi terbaru</h2>
-                    {inventory.entries.length ? (
-                      <div className="admin-table admin-table-always">
-                        <table>
-                          <caption>Riwayat stok masuk</caption>
-                          <thead>
-                            <tr>
-                              <th>Tanggal / Jenis</th>
-                              <th>Barang / Batch</th>
-                              <th>Jumlah</th>
-                              <th>Biaya</th>
-                              <th>Kedaluwarsa / Referensi</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {inventory.entries.map((entry) => (
-                              <tr key={entry.id}>
-                                <td>
-                                  {entry.occurredAt.slice(0, 10)}
-                                  <small>
-                                    {entry.kind === "OPENING"
-                                      ? "Saldo awal"
-                                      : "Pembelian"}
-                                  </small>
-                                </td>
-                                <td>
-                                  {entry.item.name} / {entry.batch}
-                                  <small>{entry.supplier?.name}</small>
-                                </td>
-                                <td>
-                                  {entry.quantity} {entry.item.unit.code}
-                                </td>
-                                <td>{money(entry.totalCost)}</td>
-                                <td>
-                                  {entry.expiresAt?.slice(0, 10) ?? "—"}
-                                  <small>{entry.reference}</small>
-                                </td>
+                    <h2>Riwayat transaksi</h2>
+                    <DataList<Entry>
+                      label="transaksi"
+                      endpoint="/api/admin/lists/receipts"
+                      revision={inventory.entries}
+                      onUnauthorized={() => {
+                        clearPrivateData();
+                        setAuth("login");
+                      }}
+                    >
+                      {(pageEntries) => (
+                        <div className="admin-table admin-table-always">
+                          <table>
+                            <caption>Riwayat stok masuk</caption>
+                            <thead>
+                              <tr>
+                                <th>Tanggal / Jenis</th>
+                                <th>Barang / Batch</th>
+                                <th>Jumlah</th>
+                                <th>Biaya</th>
+                                <th>Kedaluwarsa / Referensi</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="admin-empty">Belum ada transaksi.</p>
-                    )}
+                            </thead>
+                            <tbody>
+                              {pageEntries.map((entry) => (
+                                <tr key={entry.id}>
+                                  <td>
+                                    {entry.occurredAt.slice(0, 10)}
+                                    <small>
+                                      {entry.kind === "OPENING"
+                                        ? "Saldo awal"
+                                        : "Pembelian"}
+                                    </small>
+                                  </td>
+                                  <td>
+                                    {entry.item.name} / {entry.batch}
+                                    <small>{entry.supplier?.name}</small>
+                                  </td>
+                                  <td>
+                                    {entry.quantity} {entry.item.unit.code}
+                                  </td>
+                                  <td>{money(entry.totalCost)}</td>
+                                  <td>
+                                    {entry.expiresAt?.slice(0, 10) ?? "—"}
+                                    <small>{entry.reference}</small>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </DataList>
                   </section>
                 </>
               )}
               {section === "audit" && (
                 <section className="admin-card">
-                  <h2>100 aktivitas terbaru</h2>
+                  <h2>Riwayat aktivitas</h2>
                   <p>
                     Riwayat dipertahankan untuk penelusuran; tidak ada kontrol
                     penghapusan.
                   </p>
-                  <ol className="admin-audit">
-                    {audit.map((entry) => (
-                      <li key={entry.id}>
-                        <div>
-                          <strong>
-                            {actionNames[entry.action] ?? entry.action}
-                          </strong>
-                          <span className="admin-pill">{entry.action}</span>
-                        </div>
-                        <time>
-                          {entry.createdAt.slice(0, 10)} ·{" "}
-                          {entry.createdAt.slice(11, 19)} UTC
-                        </time>
-                        <details>
-                          <summary>Detail penelusuran</summary>
-                          <p>
-                            Pelaku: {entry.actorId}
-                            <br />
-                            Entitas: {entry.entityId}
-                          </p>
-                        </details>
-                      </li>
-                    ))}
-                  </ol>
+                  <DataList<Audit>
+                    label="aktivitas audit"
+                    endpoint="/api/admin/lists/audit"
+                    revision={audit}
+                    onUnauthorized={() => {
+                      clearPrivateData();
+                      setAuth("login");
+                    }}
+                  >
+                    {(pageAudit) => (
+                      <ol className="admin-audit">
+                        {pageAudit.map((entry) => (
+                          <li key={entry.id}>
+                            <div>
+                              <strong>
+                                {actionNames[entry.action] ?? entry.action}
+                              </strong>
+                              <span className="admin-pill">{entry.action}</span>
+                            </div>
+                            <time>
+                              {entry.createdAt.slice(0, 10)} ·{" "}
+                              {entry.createdAt.slice(11, 19)} UTC
+                            </time>
+                            <details>
+                              <summary>Detail penelusuran</summary>
+                              <p>
+                                Pelaku: {entry.actorId}
+                                <br />
+                                Entitas: {entry.entityId}
+                              </p>
+                            </details>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </DataList>
                   {!audit.length && <p>Belum ada aktivitas.</p>}
                 </section>
               )}

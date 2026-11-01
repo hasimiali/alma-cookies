@@ -24,20 +24,22 @@ test.beforeEach(async ({ page }) => {
         incomingCost: "0",
       },
     ];
-    const payload = path.endsWith("/me")
-      ? { email: "test@example.invalid" }
-      : path.endsWith("/inventory")
-        ? {
-            units: [unit],
-            suppliers: [{ id: "supplier", name: "Supplier uji" }],
-            items,
-            entries: [],
-          }
-        : path.endsWith("/audit")
-          ? []
-          : path.endsWith("/dashboard")
-            ? { expiringCount: 0, expiredCount: 0, expiring: [] }
-            : { ok: true };
+    const payload = path.includes("/lists/")
+      ? { items: [], total: 0, page: 1, pages: 1 }
+      : path.endsWith("/me")
+        ? { email: "test@example.invalid" }
+        : path.endsWith("/inventory")
+          ? {
+              units: [unit],
+              suppliers: [{ id: "supplier", name: "Supplier uji" }],
+              items,
+              entries: [],
+            }
+          : path.endsWith("/audit")
+            ? []
+            : path.endsWith("/dashboard")
+              ? { expiringCount: 0, expiredCount: 0, expiring: [] }
+              : { ok: true };
     await route.fulfill({ json: payload });
   });
 });
@@ -73,7 +75,9 @@ test("dashboard summary, route navigation, search and mobile drawer", async ({
   await page.getByLabel("Cari barang").fill("");
   await page.getByRole("combobox", { name: "Tampilkan", exact: true }).click();
   await page.getByRole("option", { name: "Saldo nol", exact: true }).click();
-  await expect(page.locator(".admin-filters")).toContainText("1 barang");
+  await expect(page.locator(".admin-filters").first()).toContainText(
+    "1 barang",
+  );
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Persediaan", exact: true }),

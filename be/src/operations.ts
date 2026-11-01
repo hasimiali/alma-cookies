@@ -1,8 +1,9 @@
-import { BadRequestException, Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { AdminGuard, AdminRequest } from './auth';
 import { Database } from './database';
+import { pageQuery, pageResult } from './pagination';
 import { allocate, catalogSchema, commandSchema, orderSchema, packingSchema, productionSchema, recipeSchema, sellingQuote, transitionSchema, type Allocation, type Catalog, type Lot } from './operations-domain';
 
 type Data=Record<string,any>;
@@ -32,6 +33,21 @@ export class OperationsController {
   async list(){
     const [catalog,events]=await this.db.$transaction([this.db.catalogDocument.findUnique({where:{id:'public'}}),this.db.operation.findMany({orderBy:[{createdAt:'asc'},{id:'asc'}]})]);
     return {catalog:catalog?.data??null,events};
+  }
+  @Get('history')
+  async history(@Query() query: unknown) {
+    const {q, page, pageSize, kind} = pageQuery.extend({kind:z.enum(['RECIPE','PRODUCTION','PACKING','ORDER','DISPATCHED'])}).parse(query);
+    const eventKind = kind === 'DISPATCHED' ? 'ORDER_STATUS' : kind;
+    // JSON data is private. Search the complete ledger in PostgreSQL, not a
+    // truncated client snapshot; all values remain bound SQL parameters.
+    return this.db.$transaction(async tx => {
+      const predicate = Prisma.sql`"kind" = ${eventKind} AND (${kind} <> 'DISPATCHED' OR "data"->>'status' = 'DISPATCHED') AND (strpos(lower("data"::text), lower(${q})) > 0 OR strpos(lower("id"), lower(${q})) > 0 OR (${kind} = 'DISPATCHED' AND "data"->>'orderId' IN (SELECT "id" FROM "Operation" WHERE "kind" = 'ORDER' AND strpos(lower("data"::text), lower(${q})) > 0)))`;
+      const counts = await tx.$queryRaw<{total:bigint}[]>(Prisma.sql`SELECT count(*) AS total FROM "Operation" WHERE ${predicate}`);
+      const total = Number(counts[0].total);
+      const current = Math.min(page, Math.max(1, Math.ceil(total/pageSize)));
+      const items = await tx.$queryRaw<Event[]>(Prisma.sql`SELECT "id", "kind", "data", "createdAt" FROM "Operation" WHERE ${predicate} ORDER BY "createdAt" DESC, "id" DESC LIMIT ${pageSize} OFFSET ${(current-1)*pageSize}`);
+      return pageResult(items,total,current,pageSize);
+    }, {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead});
   }
   @Post('catalog')
   async catalog(@Body() body:unknown,@Req() req:AdminRequest){

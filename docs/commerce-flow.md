@@ -20,6 +20,8 @@ Never migrate the live database, seed physical inventory, or change the VPS as p
 
 ## Current boundaries and local verification
 
+Admin lists now offer search, result counts, 10/20/50 rows per page and previous/next navigation. Receipt, audit and operational history use protected server-side pagination across the complete ledger, independent of summary snapshots. Search is case-insensitive; operational history includes stored JSON fields, and dispatch searches also match the linked order. Catalog and master/inventory lists paginate their complete in-memory snapshot; picker options and stock calculations are never restricted to a displayed page. Search/page state is local to the mounted list rather than URL-persisted. No schema migration is needed for pagination; rebuild the backend for the new `/api/admin/lists/*` and `/api/admin/operations/history` endpoints.
+
 - Catalog editing uses a validated JSON editor rather than dedicated row forms. Recipes are entered manually; private Excel recipe import is not implemented.
 - Packaging inventory items are selected explicitly for packing and parcel dispatch. No enforced jar-to-SKU mapping exists yet; admins must verify the physical choice.
 - Orders without agreed shipping can be drafts but cannot be confirmed. There is no draft-edit workflow yet: cancel the draft and create the corrected record. Returns, reversals, stock adjustments, reservations and payment records are not implemented.

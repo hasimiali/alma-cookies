@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Dropdown } from "@/components/ui/dropdown";
+import { DataList } from "./data-list";
 import {
   initialCatalog,
   quote,
@@ -265,31 +266,63 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
               Tinjau perubahan katalog
             </button>
           </details>
-          <div className="admin-table admin-table-always">
-            <table>
-              <caption>Harga jual dan netto per kombinasi</caption>
-              <thead>
-                <tr>
-                  <th>Kue</th>
-                  <th>Toples</th>
-                  <th>Netto</th>
-                  <th>Harga</th>
-                </tr>
-              </thead>
-              <tbody>
-                {catalog.variants.map((v) => (
-                  <tr key={v.id}>
-                    <td>
-                      {catalog.cookies.find((c) => c.id === v.cookieId)?.name}
-                    </td>
-                    <td>{catalog.jars.find((j) => j.id === v.jarId)?.name}</td>
-                    <td>{v.grams} g</td>
-                    <td>{rupiah(v.price)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataList
+            label="varian katalog"
+            items={catalog.variants}
+            searchText={(v) =>
+              `${catalog.cookies.find((c) => c.id === v.cookieId)?.name} ${catalog.jars.find((j) => j.id === v.jarId)?.name} ${v.grams} ${v.price}`
+            }
+          >
+            {(variants) => (
+              <div className="admin-table admin-table-always">
+                <table>
+                  <caption>Harga jual dan netto per kombinasi</caption>
+                  <thead>
+                    <tr>
+                      <th>Kue</th>
+                      <th>Toples</th>
+                      <th>Netto</th>
+                      <th>Harga</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {variants.map((v) => (
+                      <tr key={v.id}>
+                        <td>
+                          {
+                            catalog.cookies.find((c) => c.id === v.cookieId)
+                              ?.name
+                          }
+                        </td>
+                        <td>
+                          {catalog.jars.find((j) => j.id === v.jarId)?.name}
+                        </td>
+                        <td>{v.grams} g</td>
+                        <td>{rupiah(v.price)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </DataList>
+          <h3>Struktur parcel</h3>
+          <DataList
+            label="parcel"
+            items={catalog.parcels}
+            searchText={(p) => `${p.name} ${p.packagingPrice}`}
+          >
+            {(parcels) =>
+              parcels.map((p) => (
+                <article key={p.id}>
+                  <strong>{p.name}</strong>
+                  <p>
+                    {p.jars.length} toples · Kemasan {rupiah(p.packagingPrice)}
+                  </p>
+                </article>
+              ))
+            }
+          </DataList>
         </section>
       )}
       {section === "resep" && (
@@ -297,14 +330,23 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
           <section className="admin-card">
             <h2>Versi resep</h2>
             <p>Resep baru tidak menimpa versi yang pernah dipakai produksi.</p>
-            {recipes.map((e) => (
-              <article key={e.id}>
-                <strong>{String(e.data.name)}</strong>
-                <p>
-                  Hasil acuan: {String(e.data.yieldGrams)} g · {e.id}
-                </p>
-              </article>
-            ))}
+            <DataList<Event>
+              label="resep"
+              endpoint="/api/admin/operations/history?kind=RECIPE"
+              revision={events}
+              onUnauthorized={onUnauthorized}
+            >
+              {(rows) =>
+                rows.map((e) => (
+                  <article key={e.id}>
+                    <strong>{String(e.data.name)}</strong>
+                    <p>
+                      Hasil acuan: {String(e.data.yieldGrams)} g · {e.id}
+                    </p>
+                  </article>
+                ))
+              }
+            </DataList>
           </section>
           <section className="admin-card">
             <h2>Catat resep</h2>
@@ -748,20 +790,29 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
           </div>
           <section className="admin-card admin-history">
             <h2>Daftar pesanan</h2>
-            {orders.map((e) => (
-              <article key={e.id}>
-                <strong>
-                  {String(e.data.reference)} · {String(e.data.customer)}
-                </strong>
-                <p>
-                  {currentStatus(e.id)} · Subtotal{" "}
-                  {rupiah(Number(e.data.subtotal))} · Ongkir{" "}
-                  {e.data.shipping === undefined
-                    ? "Belum disepakati"
-                    : rupiah(Number(e.data.shipping))}
-                </p>
-              </article>
-            ))}
+            <DataList<Event>
+              label="pesanan"
+              endpoint="/api/admin/operations/history?kind=ORDER"
+              revision={events}
+              onUnauthorized={onUnauthorized}
+            >
+              {(rows) =>
+                rows.map((e) => (
+                  <article key={e.id}>
+                    <strong>
+                      {String(e.data.reference)} · {String(e.data.customer)}
+                    </strong>
+                    <p>
+                      {currentStatus(e.id)} · Subtotal{" "}
+                      {rupiah(Number(e.data.subtotal))} · Ongkir{" "}
+                      {e.data.shipping === undefined
+                        ? "Belum disepakati"
+                        : rupiah(Number(e.data.shipping))}
+                    </p>
+                  </article>
+                ))
+              }
+            </DataList>
           </section>
         </>
       )}
@@ -773,45 +824,53 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
             diterima atau laba akuntansi; ongkir, pajak, biaya pembayaran,
             retur, dan overhead yang belum dicatat tidak dianggap nol.
           </p>
-          {events
-            .filter(
-              (e) =>
-                e.kind === "ORDER_STATUS" && e.data.status === "DISPATCHED",
-            )
-            .map((e) => {
-              const o = orders.find((o) => o.id === e.data.orderId);
-              return (
-                <article key={e.id}>
-                  <strong>{String(o?.data.reference)}</strong>
-                  <p>
-                    Penjualan produk {rupiah(Number(o?.data.subtotal))} · Biaya
-                    tercatat {rupiah(Number(e.data.cost))} · Selisih{" "}
-                    {rupiah(Number(o?.data.subtotal) - Number(e.data.cost))}
-                  </p>
-                </article>
-              );
-            })}
+          <DataList<Event>
+            label="penyerahan"
+            endpoint="/api/admin/operations/history?kind=DISPATCHED"
+            revision={events}
+            onUnauthorized={onUnauthorized}
+          >
+            {(rows) =>
+              rows.map((e) => {
+                const o = orders.find((o) => o.id === e.data.orderId);
+                return (
+                  <article key={e.id}>
+                    <strong>{String(o?.data.reference)}</strong>
+                    <p>
+                      Penjualan produk {rupiah(Number(o?.data.subtotal))} ·
+                      Biaya tercatat {rupiah(Number(e.data.cost))} · Selisih{" "}
+                      {rupiah(Number(o?.data.subtotal) - Number(e.data.cost))}
+                    </p>
+                  </article>
+                );
+              })
+            }
+          </DataList>
         </section>
       )}
       {["produksi", "pengemasan"].includes(section) && (
         <section className="admin-card admin-history">
           <h2>Batch tercatat</h2>
-          {events
-            .filter(
-              (e) =>
-                e.kind === (section === "produksi" ? "PRODUCTION" : "PACKING"),
-            )
-            .map((e) => (
-              <article key={e.id}>
-                <strong>{String(e.data.batch)}</strong>
-                <p>
-                  {String(e.data.yieldGrams ?? e.data.quantity)}{" "}
-                  {e.kind === "PRODUCTION" ? "g" : "toples"} · Biaya{" "}
-                  {rupiah(Number(e.data.cost))} · Kedaluwarsa{" "}
-                  {String(e.data.expiresAt)}
-                </p>
-              </article>
-            ))}
+          <DataList<Event>
+            label="batch"
+            endpoint={`/api/admin/operations/history?kind=${section === "produksi" ? "PRODUCTION" : "PACKING"}`}
+            revision={events}
+            onUnauthorized={onUnauthorized}
+          >
+            {(rows) =>
+              rows.map((e) => (
+                <article key={e.id}>
+                  <strong>{String(e.data.batch)}</strong>
+                  <p>
+                    {String(e.data.yieldGrams ?? e.data.quantity)}{" "}
+                    {e.kind === "PRODUCTION" ? "g" : "toples"} · Biaya{" "}
+                    {rupiah(Number(e.data.cost))} · Kedaluwarsa{" "}
+                    {String(e.data.expiresAt)}
+                  </p>
+                </article>
+              ))
+            }
+          </DataList>
         </section>
       )}
       <Dialog.Root

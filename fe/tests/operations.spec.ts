@@ -12,15 +12,17 @@ test("admin operational routes load and catalog publication requires review", as
       commands.push(route.request().postDataJSON());
       return route.fulfill({ json: { ok: true } });
     }
-    const payload = path.endsWith("/me")
-      ? { email: "test@example.invalid" }
-      : path.endsWith("/inventory")
-        ? { units: [], suppliers: [], items: [], entries: [] }
-        : path.endsWith("/audit")
-          ? []
-          : path.endsWith("/operations")
-            ? { catalog: null, events: [] }
-            : { expiringCount: 0, expiredCount: 0, expiring: [] };
+    const payload = path.endsWith("/history")
+      ? { items: [], total: 0, page: 1, pages: 1 }
+      : path.endsWith("/me")
+        ? { email: "test@example.invalid" }
+        : path.endsWith("/inventory")
+          ? { units: [], suppliers: [], items: [], entries: [] }
+          : path.endsWith("/audit")
+            ? []
+            : path.endsWith("/operations")
+              ? { catalog: null, events: [] }
+              : { expiringCount: 0, expiredCount: 0, expiring: [] };
     await route.fulfill({ json: payload });
   });
   await page.goto("/admin/katalog");

@@ -664,6 +664,30 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
 }
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 20px;
+  margin-top: 16px;
+  border-top: 1px solid #d5cec3;
+}
+.admin-pagination button {
+  min-height: 44px;
+}
+.admin-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.admin-list-count {
+  color: #6c5b4d;
+  font-size: 13px;
+}
+.admin-data-list {
+  min-width: 0;
+}
 .admin-stock-cards {
   display: none;
 }

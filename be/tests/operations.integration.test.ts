@@ -6,6 +6,7 @@ import { Database } from '../src/database';
 import { OperationsController, PublicCatalogController } from '../src/operations';
 import { AdminGuard, type AdminRequest } from '../src/auth';
 import { hashToken } from '../src/security';
+import { InventoryController } from '../src/inventory';
 
 // Opt-in only: never load .env or run against an implicitly selected database.
 test('PostgreSQL commerce ledger, rollback, concurrency, authorization and public projection', { skip: !process.env.OPERATIONS_TEST_DATABASE_URL }, async () => {
@@ -49,6 +50,18 @@ test('PostgreSQL commerce ledger, rollback, concurrency, authorization and publi
     const selection = { mode: 'parcel', container: 'test-parcel', cookies: [cookieId, cookieId], quantity: 2 };
     const order = await cmd('ORDER', { customer: 'Integration', reference: suffix, selections: [selection], shipping: '0' });
     assert.equal((order.data as any).subtotal, 90000);
+    const history = await controller.history({kind:'ORDER',q:suffix,page:'999',pageSize:'10'});
+    assert.equal(history.total, 1);
+    assert.equal(history.page, 1);
+    assert.equal(history.items[0].id, order.id);
+    const receiptPage = await new InventoryController(db).receipts({q:suffix,page:'1',pageSize:'10'});
+    assert.equal(receiptPage.total, 3);
+    assert.equal((await new InventoryController(db).auditPage({q:admin.id})).total > 0, true);
+    await db.audit.createMany({data:Array.from({length:105},(_,i)=>({actorId:admin.id,action:'PAGINATION_TEST',entityId:`${suffix}-${i}`,detail:{}}))});
+    const olderAudit = await new InventoryController(db).auditPage({q:suffix,page:6,pageSize:20});
+    assert.equal(olderAudit.total,105);
+    assert.equal(olderAudit.items.length,5);
+    assert.equal(olderAudit.page,6);
     await cmd('ORDER_STATUS', { orderId: order.id, status: 'CONFIRMED' });
     const dispatched = await cmd('ORDER_STATUS', { orderId: order.id, status: 'DISPATCHED', parcelPackaging: [{ parcelId: 'test-parcel', itemId: packaging.id }] });
     assert.equal((dispatched.data as any).packedAllocations.reduce((s: number, a: any) => s + Number(a.quantity), 0), 4);

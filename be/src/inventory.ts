@@ -1,8 +1,9 @@
-import { BadRequestException, Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { AdminGuard, AdminRequest } from './auth';
 import { Database } from './database';
 import { itemSchema, stockSchema, supplierSchema, unitSchema } from './validation';
+import { pageQuery, pageResult } from './pagination';
 
 @Controller('api/admin')
 @UseGuards(AdminGuard)
@@ -46,6 +47,33 @@ export class InventoryController {
   }
   @Get('audit')
   audit() { return this.db.audit.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }); }
+  @Get('lists/receipts')
+  async receipts(@Query() query: unknown) {
+    const {q, page, pageSize} = pageQuery.parse(query);
+    const contains = { contains: q, mode: 'insensitive' as const };
+    const where: Prisma.StockEntryWhereInput = q ? { OR: [
+      { batch: contains }, { reference: contains }, { item: { name: contains } },
+      { item: { sku: contains } }, { supplier: { name: contains } },
+    ] } : {};
+    return this.db.$transaction(async tx => {
+      const total = await tx.stockEntry.count({where});
+      const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
+      const items = await tx.stockEntry.findMany({where, include: {item: {include: {unit: true}}, supplier: true}, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], skip: (current-1)*pageSize, take: pageSize});
+      return pageResult(items, total, current, pageSize);
+    }, {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead});
+  }
+  @Get('lists/audit')
+  async auditPage(@Query() query: unknown) {
+    const {q, page, pageSize} = pageQuery.parse(query);
+    const contains = { contains: q, mode: 'insensitive' as const };
+    const where: Prisma.AuditWhereInput = q ? {OR: [{action: contains}, {actorId: contains}, {entityId: contains}]} : {};
+    return this.db.$transaction(async tx => {
+      const total = await tx.audit.count({where});
+      const current = Math.min(page, Math.max(1, Math.ceil(total/pageSize)));
+      const items = await tx.audit.findMany({where, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], skip: (current-1)*pageSize, take: pageSize});
+      return pageResult(items,total,current,pageSize);
+    }, {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead});
+  }
   @Post('units')
   async unit(@Body() body: unknown, @Req() req: AdminRequest) {
     const data = unitSchema.parse(body);
