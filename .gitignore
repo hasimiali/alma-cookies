@@ -13,3 +13,5 @@ next-env.d.ts
 *.log
 .DS_Store
 be/dist/
+# Internal pricing/recipe workbooks must never enter the public frontend history.
+*.xlsx

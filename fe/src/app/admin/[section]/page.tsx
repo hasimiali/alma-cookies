@@ -13,6 +13,12 @@ export default async function AdminSection({
       "supplier",
       "satuan",
       "audit",
+      "katalog",
+      "resep",
+      "produksi",
+      "pengemasan",
+      "pesanan",
+      "laporan",
     ].includes(section)
   )
     notFound();

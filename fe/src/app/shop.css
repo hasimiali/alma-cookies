@@ -1,0 +1,132 @@
+.shop-section {
+  padding: 80px var(--gutter);
+}
+.shop-heading {
+  max-width: 850px;
+  margin-bottom: 40px;
+}
+.shop-heading h2 {
+  margin: 20px 0;
+  font-size: clamp(32px, 4.5vw, 64px);
+  line-height: 1.08;
+}
+.shop-heading p,
+.shop-note {
+  color: #6c5b4d;
+  line-height: 1.6;
+}
+.shop-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+}
+.shop-builder,
+.shop-summary {
+  min-width: 0;
+}
+.shop-section label {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.shop-section input,
+.shop-section textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  background: #fffdf9;
+  border: 1px solid #8c7b68;
+  border-radius: 0;
+  color: #261d17;
+  font: inherit;
+}
+.shop-section textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+.shop-slot {
+  display: flex;
+  gap: 16px;
+  padding: 24px 0;
+  border-bottom: 1px solid #b5a897;
+}
+.shop-slot > div {
+  flex: 1;
+  min-width: 0;
+}
+.shop-slot small {
+  display: block;
+  color: #6c5b4d;
+  margin: 6px 0 12px;
+}
+.shop-slot p {
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.shop-slot-number {
+  font-size: 24px;
+  color: #6c5b4d;
+}
+.shop-price {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 12px;
+}
+.shop-price strong {
+  font-size: 21px;
+}
+.shop-summary {
+  padding: 32px;
+  background: #eae2d5;
+  border: 1px solid #8c7b68;
+}
+.shop-summary h3 {
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.1;
+  margin: 24px 0;
+}
+.shop-summary ol {
+  padding-left: 20px;
+}
+.shop-summary li {
+  padding: 20px 0;
+  border-bottom: 1px solid #8c7b68;
+}
+.shop-summary small {
+  display: block;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+.shop-summary .button {
+  width: 100%;
+}
+.shop-note {
+  font-size: 13px;
+  margin: 16px 0;
+}
+.shop-section button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@media (max-width: 900px) {
+  .shop-layout {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+@media (max-width: 540px) {
+  .shop-section {
+    padding: 56px 20px;
+  }
+  .shop-summary {
+    padding: 24px 18px;
+  }
+  .shop-price {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

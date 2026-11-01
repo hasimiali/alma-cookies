@@ -9,7 +9,15 @@
 
 Frontend commands below run from `fe/` (`cd fe` first). Backend commands run from `be/`. Both applications run directly with Node.js; PostgreSQL is provisioned separately by the owner. Environment templates live only in `fe/` and `be/`. Source, public asset, and test paths in the storefront notes below are relative to `fe/`.
 
-## Admin operations — phase 1
+## Commerce and operations — current revision
+
+The 2026 shopping builder now uses 14 cookies, 116 valid selling-price/net-weight combinations and 33 fixed parcel definitions. Parcel pricing sums selected jars plus one outer-packaging fee per parcel. Browser-local selections generate detailed WhatsApp enquiries to the owner-confirmed +62 851-8317-0436; opening WhatsApp does not confirm orders or reserve stock.
+
+Admin now includes catalog publication, versioned recipes, FIFO production, packing, manual orders and dispatch cost summaries. Consumption reduces inventory balances; fully consumed receipt batches no longer trigger expiry alerts. The operations migration is required before using this revision. Review migrations and back up the target database before deployment. Local work does not authorize changes to the business database or VPS.
+
+Read [`docs/commerce-flow.md`](docs/commerce-flow.md) for current rules, verification and limitations. The phase-1 and prototype notes below describe the earlier foundation; where they differ, the commerce document and this section take precedence. The old SVG example configurator is retained only for photo-guide mockups. Prices and WhatsApp logic now have frontend unit tests; real ledger behavior has opt-in isolated PostgreSQL integration coverage.
+
+## Earlier foundation and preview notes
 
 The admin workspace opens with a summary dashboard and responsive sidebar. Separate pages cover inventory search/filtering, receipts/opening stock with a pre-save review, materials/packaging, suppliers, units, and audit. Summary cards use real registered-item counts, zero incoming balances, recent activity, and recorded batch expiry dates—not simulated sales/profit. Expiry information is not a statement of remaining physical stock. Rebuild and restart the backend to load the new `/api/admin/dashboard` endpoint; no new database migration is needed for this UI revision.
 

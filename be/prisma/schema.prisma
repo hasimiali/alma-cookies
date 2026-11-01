@@ -97,3 +97,22 @@ model Audit {
 
   @@index([createdAt])
 }
+
+// Private append-only operational events. Payloads contain cost snapshots and
+// batch allocations; never returned by the public catalog endpoint.
+model Operation {
+  id        String   @id @default(uuid())
+  requestId String   @unique
+  kind      String
+  data      Json
+  actorId   String
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+}
+
+model CatalogDocument {
+  id        String   @id @default("public")
+  data      Json
+  updatedAt DateTime @updatedAt
+}

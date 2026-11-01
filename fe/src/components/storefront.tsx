@@ -8,7 +8,7 @@ import { MotionConfig, motion } from "motion/react";
 import { collections } from "@/lib/collections";
 import { ProductArt } from "./product-art";
 import { Hero } from "./hero";
-import { Configurator } from "./configurator";
+import { ShopBuilder } from "./shop-builder";
 import {
   BrandStrip,
   FeaturedCollection,
@@ -407,7 +407,7 @@ export function Storefront() {
             mengikuti konfirmasi tim Alma.
           </p>
         </section>
-        <Configurator />
+        <ShopBuilder />
         <FeaturedCollection />
         <InsideJar />
         <Ritual />

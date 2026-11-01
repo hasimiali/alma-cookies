@@ -14,23 +14,35 @@ export class InventoryController {
     today.setUTCHours(0, 0, 0, 0);
     const until = new Date(today);
     until.setUTCDate(until.getUTCDate() + 30);
-    const [expiringCount, expiredCount, expiring] = await this.db.$transaction([
-      this.db.stockEntry.count({ where: { expiresAt: { gte: today, lte: until } } }),
-      this.db.stockEntry.count({ where: { expiresAt: { lt: today } } }),
-      this.db.stockEntry.findMany({ where: { expiresAt: { lte: until } }, include: { item: { include: { unit: true } } }, orderBy: { expiresAt: 'asc' }, take: 8 }),
-    ]);
-    return { expiringCount, expiredCount, expiring };
+    const [entries, operations] = await this.db.$transaction([
+      this.db.stockEntry.findMany({ where: { expiresAt: { lte: until } }, include: { item: { include: { unit: true } } }, orderBy: { expiresAt: 'asc' } }),
+      this.db.operation.findMany({ select: { data: true } }),
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    const used = new Map<string, Prisma.Decimal>();
+    for (const operation of operations) for (const allocation of (operation.data as { materialAllocations?: { id: string; quantity: string }[] }).materialAllocations ?? []) {
+      used.set(allocation.id, (used.get(allocation.id) ?? new Prisma.Decimal(0)).plus(allocation.quantity));
+    }
+    const remaining = entries.map(entry => ({ ...entry, quantity: entry.quantity.minus(used.get(entry.id) ?? 0) })).filter(entry => entry.quantity.gt(0));
+    return { expiringCount: remaining.filter(entry => entry.expiresAt! >= today).length, expiredCount: remaining.filter(entry => entry.expiresAt! < today).length, expiring: remaining.slice(0, 8) };
   }
   @Get('inventory')
   async inventory() {
-    const [units, suppliers, items, totals, entries] = await this.db.$transaction([
+    const [units, suppliers, items, totals, entries, operations, allReceipts] = await this.db.$transaction([
       this.db.unit.findMany({ orderBy: { code: 'asc' } }),
       this.db.supplier.findMany({ orderBy: { name: 'asc' } }),
       this.db.item.findMany({ include: { unit: true }, orderBy: { name: 'asc' } }),
       this.db.stockEntry.groupBy({ by: ['itemId'], orderBy: { itemId: 'asc' }, _sum: { quantity: true, totalCost: true } }),
       this.db.stockEntry.findMany({ include: { item: { include: { unit: true } }, supplier: true }, orderBy: { createdAt: 'desc' }, take: 100 }),
-    ]);
-    return { units, suppliers, items: items.map((item) => ({ ...item, quantity: totals.find((t) => t.itemId === item.id)?._sum?.quantity ?? '0', incomingCost: totals.find((t) => t.itemId === item.id)?._sum?.totalCost ?? '0' })), entries };
+      this.db.operation.findMany({select:{data:true}}),
+      this.db.stockEntry.findMany({select:{id:true,itemId:true}}),
+    ], { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    const receiptItems = new Map(allReceipts.map(receipt => [receipt.id, receipt.itemId]));
+    const consumed=new Map<string,Prisma.Decimal>();
+    for(const operation of operations){
+      const allocations=(operation.data as {materialAllocations?:{id:string;quantity:string}[]}).materialAllocations??[];
+      for(const allocation of allocations){const itemId=receiptItems.get(allocation.id);if(itemId)consumed.set(itemId,(consumed.get(itemId)??new Prisma.Decimal(0)).plus(allocation.quantity));}
+    }
+    return { units, suppliers, items: items.map((item) => ({ ...item, quantity: new Prisma.Decimal(totals.find((t) => t.itemId === item.id)?._sum?.quantity??0).minus(consumed.get(item.id)??0).toString(), incomingCost: totals.find((t) => t.itemId === item.id)?._sum?.totalCost ?? '0' })), entries };
   }
   @Get('audit')
   audit() { return this.db.audit.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }); }
@@ -57,7 +69,7 @@ export class InventoryController {
     const data = itemSchema.parse(body);
     return this.db.$transaction(async (tx) => {
       const unit = await tx.unit.findUnique({ where: { id: data.unitId } });
-      if (!unit || (data.kind === 'MATERIAL' ? unit.code !== 'g' : unit.code !== 'pcs')) throw new BadRequestException('Bahan memakai gram; kemasan memakai pcs');
+      if (!unit || (data.kind === 'MATERIAL' ? !['g','pcs'].includes(unit.code) : unit.code !== 'pcs')) throw new BadRequestException('Bahan memakai g atau pcs; kemasan memakai pcs');
       const result = await tx.item.create({ data });
       await this.record(tx, req.adminId, 'CREATE_ITEM', result.id, data);
       return result;

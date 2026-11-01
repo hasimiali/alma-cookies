@@ -32,7 +32,7 @@ These instructions apply to the entire repository. Read `lastcrumb.com-design.md
 - Radix UI primitives where accessible interactive components are needed; style them to Alma rather than adopting generic component styling.
 - Prefer server-rendered components; use client components only where interaction requires them.
 - Start with typed local product data. Add a CMS only when editing requirements justify it.
-- A catalog and WhatsApp order panel is the proposed initial ordering flow, not a confirmed business requirement. Confirm the sales flow before implementing checkout or order confirmation semantics.
+- Catalog and WhatsApp enquiries are confirmed. Send accurate selections to +62 851-8317-0436; opening WhatsApp never confirms an order. Admin records accepted orders separately. Parcel price is the sum of chosen jars plus one outer-packaging selling price per parcel.
 - Do not add a database, Redis, a separate API service, payment integration, or commerce platform without a demonstrated requirement and user approval.
 - If WhatsApp ordering is confirmed, preserve selected items and quantities and generate an accurate message. Opening WhatsApp is not an order confirmation; distinguish product subtotals from shipping and final totals.
 

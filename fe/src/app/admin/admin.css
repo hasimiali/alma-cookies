@@ -667,6 +667,23 @@
 .admin-stock-cards {
   display: none;
 }
+.admin-shell textarea {
+  width: 100%;
+  padding: 12px;
+  background: #fffdf9;
+  color: #261d17;
+  border: 1px solid #8c7b68;
+  font: inherit;
+}
+.admin-shell fieldset {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d5cec3;
+}
+.admin-shell details > summary {
+  cursor: pointer;
+  padding: 16px 0;
+}
 @media (min-width: 801px) {
   .admin-drawer,
   .admin-drawer-overlay {

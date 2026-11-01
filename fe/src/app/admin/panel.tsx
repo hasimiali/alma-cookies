@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Dropdown } from "@/components/ui/dropdown";
+import { OperationsPanel } from "./operations-panel";
 
 type Unit = { id: string; code: string; name: string };
 type Supplier = { id: string; name: string; contact?: string };
@@ -52,6 +53,12 @@ const navigation = [
   ["", "Ringkasan", "grid"],
   ["persediaan", "Persediaan", "box"],
   ["penerimaan", "Penerimaan stok", "receipt"],
+  ["katalog", "Katalog & parcel", "box"],
+  ["resep", "Resep & biaya", "receipt"],
+  ["produksi", "Produksi", "box"],
+  ["pengemasan", "Pengemasan", "box"],
+  ["pesanan", "Pesanan", "people"],
+  ["laporan", "Laporan penyerahan", "history"],
   ["bahan", "Bahan & kemasan", "box"],
   ["supplier", "Supplier", "people"],
   ["satuan", "Satuan", "unit"],
@@ -304,8 +311,11 @@ export function AdminPanel() {
       <nav aria-label="Modul admin">
         {navigation.map(([path, label, icon], index) => (
           <div key={path}>
-            {index === 3 && <p className="admin-nav-label">MASTER DATA</p>}
-            {index === 6 && <p className="admin-nav-label">PENELUSURAN</p>}
+            {index === 3 && (
+              <p className="admin-nav-label">PENJUALAN & PRODUKSI</p>
+            )}
+            {index === 9 && <p className="admin-nav-label">MASTER DATA</p>}
+            {index === 12 && <p className="admin-nav-label">PENELUSURAN</p>}
             <Link
               href={`/admin${path ? `/${path}` : ""}`}
               aria-current={section === path ? "page" : undefined}
@@ -487,7 +497,7 @@ export function AdminPanel() {
                       [
                         "Barang tanpa stok",
                         zeroItems.length,
-                        "Berdasarkan saldo stok masuk",
+                        "Saldo setelah pemakaian tercatat",
                         "receipt",
                       ],
                       [
@@ -634,12 +644,30 @@ export function AdminPanel() {
                   </div>
                 </>
               )}
+              {[
+                "katalog",
+                "resep",
+                "produksi",
+                "pengemasan",
+                "pesanan",
+                "laporan",
+              ].includes(section) && (
+                <OperationsPanel
+                  key={section}
+                  section={section}
+                  items={inventory.items}
+                  onUnauthorized={() => {
+                    clearPrivateData();
+                    setAuth("login");
+                  }}
+                />
+              )}
               {section === "persediaan" && (
                 <section className="admin-card">
                   <h2>Saldo bahan & kemasan</h2>
                   <p>
-                    Jumlah berdasarkan stok masuk. Biaya masuk bukan laba, arus
-                    kas, atau valuasi HPP.
+                    Jumlah setelah pemakaian tercatat. Biaya masuk bukan laba,
+                    arus kas, atau valuasi HPP.
                   </p>
                   <div className="admin-filters">
                     <label>
@@ -669,7 +697,7 @@ export function AdminPanel() {
                   </div>
                   <div className="admin-table">
                     <table>
-                      <caption>Saldo stok masuk</caption>
+                      <caption>Saldo bahan dan kemasan</caption>
                       <thead>
                         <tr>
                           <th>Barang / SKU</th>
@@ -791,8 +819,8 @@ export function AdminPanel() {
                     {section === "satuan" ? (
                       <>
                         <p>
-                          Bahan menggunakan gram (g), kemasan menggunakan pcs.
-                          Tidak ada konversi otomatis.
+                          Bahan menggunakan gram (g) atau pcs, kemasan
+                          menggunakan pcs. Tidak ada konversi otomatis.
                         </p>
                         <form
                           onSubmit={(event) => {
@@ -861,7 +889,7 @@ export function AdminPanel() {
                               name="kind"
                               defaultValue="MATERIAL"
                               options={[
-                                { value: "MATERIAL", label: "Bahan (gram)" },
+                                { value: "MATERIAL", label: "Bahan (g / pcs)" },
                                 { value: "PACKAGING", label: "Kemasan (pcs)" },
                               ]}
                             />
@@ -1111,8 +1139,9 @@ export function AdminPanel() {
                 </section>
               )}
               <p className="admin-scope-note">
-                Tahap 1 · Saldo berdasarkan stok masuk. Produksi, pemakaian
-                stok, packing, pesanan, dan laporan laba belum tersedia.
+                Saldo memperhitungkan pemakaian produksi, pengemasan, dan
+                penyerahan yang tercatat. Ringkasan biaya bukan laporan laba
+                akuntansi.
               </p>
             </>
           )}

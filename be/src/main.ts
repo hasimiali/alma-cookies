@@ -11,6 +11,7 @@ import { ZodError } from 'zod';
 import { AdminGuard, AuthController } from './auth';
 import { Database } from './database';
 import { InventoryController } from './inventory';
+import { OperationsController, PublicCatalogController } from './operations';
 
 @Catch()
 class Errors implements ExceptionFilter {
@@ -29,7 +30,7 @@ class HealthController {
   @Get('health')
   async health() { await this.db.$queryRaw`SELECT 1`; return { ok: true }; }
 }
-@Module({ controllers: [AuthController, InventoryController, HealthController], providers: [Database, AdminGuard] })
+@Module({ controllers: [AuthController, InventoryController, HealthController, OperationsController, PublicCatalogController], providers: [Database, AdminGuard] })
 class AppModule {}
 
 async function bootstrap() {
