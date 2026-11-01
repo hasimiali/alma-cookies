@@ -5,6 +5,12 @@ test("real jars have net weights, quantities, local persistence and accurate Wha
 }) => {
   await page.goto("/#racik");
   const section = page.locator("#racik");
+  await expect(
+    section.getByRole("img", {
+      name: "Simulasi Hexa, belum diisi",
+      exact: true,
+    }),
+  ).toBeVisible();
   const add = section.getByRole("button", { name: "Tambahkan ke rincian" });
   await expect(add).toBeDisabled();
   await section
@@ -17,6 +23,12 @@ test("real jars have net weights, quantities, local persistence and accurate Wha
     })
     .click();
   await section.getByLabel("Jumlah toples").fill("2");
+  await expect(
+    section.getByRole("img", {
+      name: "Simulasi Hexa, Coklat Keju",
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(section.locator(".shop-builder .shop-price")).toContainText(
     "Rp 194.000",
   );
@@ -48,6 +60,7 @@ test("parcel has fixed slots, independent cookies, packaging charged once per pa
     .getByRole("button", { name: "Racik parcel", exact: true })
     .click();
   await expect(section.locator(".shop-slot")).toHaveCount(2);
+  await expect(section.locator(".shop-preview-jars svg")).toHaveCount(2);
   await section
     .getByRole("combobox", { name: "Kue toples 1", exact: true })
     .click();
@@ -69,6 +82,18 @@ test("parcel has fixed slots, independent cookies, packaging charged once per pa
   await expect(section.locator(".shop-builder .shop-price")).toContainText(
     "Rp 200.000",
   );
+  await expect(
+    section.getByRole("img", {
+      name: "Simulasi Hexa, Triple Choco Crunchy",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    section.getByRole("img", {
+      name: "Simulasi Hexa, Almon Cookies",
+      exact: true,
+    }),
+  ).toBeVisible();
   await section.getByLabel("Jumlah paket").fill("3");
   await expect(section.locator(".shop-builder .shop-price")).toContainText(
     "Rp 600.000",

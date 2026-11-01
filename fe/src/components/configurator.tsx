@@ -34,14 +34,24 @@ function snapshot() {
 }
 const serverSnapshot = () => "[]";
 
-export function JarVisual({ jar, cookie }: { jar: JarId; cookie?: CookieId }) {
+export function JarVisual({
+  jar,
+  cookie,
+  jarName,
+  cookieName,
+}: {
+  jar: JarId;
+  cookie?: CookieId;
+  jarName?: string;
+  cookieName?: string;
+}) {
   const item = cookieOptions.find((entry) => entry.id === cookie);
   return (
     <svg
       className={`custom-jar custom-jar-${jar}`}
       viewBox="0 0 180 250"
       role="img"
-      aria-label={`${jarOptions.find((entry) => entry.id === jar)?.name}, ${item?.name ?? "belum diisi"}`}
+      aria-label={`Simulasi ${jarName ?? jarOptions.find((entry) => entry.id === jar)?.name}, ${cookieName ?? item?.name ?? "belum diisi"}`}
     >
       <ellipse cx="90" cy="231" rx="67" ry="10" fill="#261d1714" />
       <path
@@ -55,7 +65,12 @@ export function JarVisual({ jar, cookie }: { jar: JarId; cookie?: CookieId }) {
         strokeWidth="2"
       />
       {item && (
-        <g key={cookie} fill={item.color} stroke="#261d1750" strokeWidth="1.5">
+        <g
+          key={cookieName ?? cookie}
+          fill={item.color}
+          stroke="#261d1750"
+          strokeWidth="1.5"
+        >
           {Array.from({ length: jar === "tall" ? 12 : 9 }, (_, i) => {
             const x =
               (jar === "tall" ? 53 : 46) + (i % 3) * (jar === "tall" ? 37 : 44);
@@ -120,7 +135,7 @@ export function JarVisual({ jar, cookie }: { jar: JarId; cookie?: CookieId }) {
         SIMULASI
       </text>
       <text x="90" y="154" textAnchor="middle" fill="#6c5b4d" fontSize="7">
-        {item ? item.name : "PILIH ISI"}
+        {item ? (cookieName ? "PILIHANMU" : item.name) : "PILIH ISI"}
       </text>
     </svg>
   );

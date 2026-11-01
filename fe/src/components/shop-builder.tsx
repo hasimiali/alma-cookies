@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Dropdown } from "./ui/dropdown";
+import { JarVisual } from "./configurator";
 import {
   initialCatalog,
   quote,
@@ -162,6 +163,50 @@ export function ShopBuilder() {
               : "Netto dan harga mengikuti jenis kue, bukan kapasitas wadah."}
           </p>
           <div className="shop-slots">
+            <div
+              className={`shop-preview ${mode === "parcel" ? "shop-preview-parcel" : ""}`}
+            >
+              <div className="shop-preview-heading">
+                <span className="eyebrow">
+                  {mode === "parcel" ? "PARCEL PILIHANMU" : "TOPLES PILIHANMU"}
+                </span>
+                <span>
+                  {cookies.filter(Boolean).length} / {jars.length} terisi
+                </span>
+              </div>
+              <div className="shop-preview-jars">
+                {jars.map((jarId, i) => {
+                  const jar = catalog.jars.find((entry) => entry.id === jarId);
+                  const cookie = catalog.cookies.find(
+                    (entry) => entry.id === cookies[i],
+                  );
+                  return (
+                    <figure key={`${container}-${i}`}>
+                      <JarVisual
+                        jar={
+                          jarId === "langsing" || jarId === "tabung"
+                            ? "tall"
+                            : "round"
+                        }
+                        cookie={cookie ? "butter" : undefined}
+                        jarName={jar?.name ?? jarId}
+                        cookieName={cookie?.name}
+                      />
+                      <figcaption>
+                        <span>TOPLES {String(i + 1).padStart(2, "0")}</span>
+                        <strong>{cookie?.name ?? "Pilih isi toplesmu"}</strong>
+                        <small>{jar?.name}</small>
+                      </figcaption>
+                    </figure>
+                  );
+                })}
+              </div>
+              <p className="shop-note">
+                Ilustrasi simulasi, bukan foto produk. Bentuk wadah, tampilan
+                kue, dan jumlah dalam ilustrasi tidak mewakili produk
+                sebenarnya.
+              </p>
+            </div>
             {jars.map((jarId, i) => {
               const jar = catalog.jars.find((j) => j.id === jarId);
               const variants = catalog.variants.filter(
