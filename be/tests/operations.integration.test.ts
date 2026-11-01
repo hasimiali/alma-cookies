@@ -54,6 +54,10 @@ test('PostgreSQL commerce ledger, rollback, concurrency, authorization and publi
     assert.equal(history.total, 1);
     assert.equal(history.page, 1);
     assert.equal(history.items[0].id, order.id);
+    const sortedReceipts = await new InventoryController(db).receipts({q:suffix,sort:'totalCost',direction:'asc',pageSize:10});
+    assert.deepEqual(sortedReceipts.items.map(item=>item.totalCost.toString()), ['2000','10000','20000']);
+    const sortedProduction = await controller.history({kind:'PRODUCTION',q:suffix,sort:'cost',direction:'asc'});
+    assert.equal(sortedProduction.items[0].id, produced.id);
     const receiptPage = await new InventoryController(db).receipts({q:suffix,page:'1',pageSize:'10'});
     assert.equal(receiptPage.total, 3);
     assert.equal((await new InventoryController(db).auditPage({q:admin.id})).total > 0, true);

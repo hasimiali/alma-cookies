@@ -688,6 +688,77 @@
 .admin-data-list {
   min-width: 0;
 }
+.alma-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #d5cec3;
+  background: #fffdf9;
+}
+.admin-shell .alma-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.admin-shell .alma-table caption {
+  padding: 12px 16px;
+  text-align: left;
+  color: #6c5b4d;
+}
+.admin-shell .alma-table th {
+  background: #eee8de;
+  color: #574b3f;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.admin-shell .alma-table td,
+.admin-shell .alma-table th {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2dbd0;
+  text-align: left;
+  vertical-align: middle;
+}
+.admin-shell .alma-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-shell .alma-table tbody tr:hover {
+  background: #f5f0e7;
+}
+.admin-shell .alma-table td {
+  min-width: 120px;
+  overflow-wrap: anywhere;
+}
+.admin-shell .alma-table small {
+  display: block;
+  margin-top: 5px;
+  color: #6c5b4d;
+  font-size: 12px;
+}
+.admin-shell .alma-table .alma-cell-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.admin-shell .alma-table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.admin-shell .alma-table-sort span {
+  color: #6c5b4d;
+}
+.alma-table-container:focus-visible {
+  outline: 2px solid #261d17;
+  outline-offset: 3px;
+}
 .admin-stock-cards {
   display: none;
 }

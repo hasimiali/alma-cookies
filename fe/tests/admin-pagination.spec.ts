@@ -29,6 +29,22 @@ test("admin list paginates, combines filters and resets after search", async ({
   await expect(nav).toContainText("Halaman 1 dari 3");
   await nav.getByRole("button", { name: "Berikutnya" }).click();
   await expect(nav).toContainText("Halaman 2 dari 3");
+  await page
+    .getByRole("button", { name: "Urutkan Barang / SKU", exact: true })
+    .click();
+  await expect(nav).toContainText("Halaman 1 dari 3");
+  await expect(
+    page.locator('[data-slot="table"] tbody tr').first(),
+  ).toContainText("Barang 00");
+  await page
+    .getByRole("button", { name: "Urutkan Barang / SKU", exact: true })
+    .click();
+  await expect(
+    page.locator('[data-slot="table"] tbody tr').first(),
+  ).toContainText("Barang 44");
+  await expect(
+    page.locator('[data-slot="table-head"]').first(),
+  ).toHaveAttribute("aria-sort", "descending");
   await page.getByLabel("Cari barang", { exact: true }).fill("SKU-44");
   await expect(nav).toContainText("Halaman 1 dari 1");
   await expect(nav.getByRole("button", { name: "Berikutnya" })).toBeDisabled();

@@ -701,6 +701,43 @@ export function AdminPanel() {
                     label="persediaan"
                     hideSearch
                     items={filtered}
+                    columns={[
+                      {
+                        id: "name",
+                        label: "Barang / SKU",
+                        value: (item) => item.name,
+                        cell: (item) => (
+                          <>
+                            <strong>{item.name}</strong>
+                            <small>{item.sku}</small>
+                          </>
+                        ),
+                      },
+                      {
+                        id: "kind",
+                        label: "Jenis",
+                        value: (item) => item.kind,
+                        cell: (item) => (
+                          <span className="admin-pill">
+                            {item.kind === "MATERIAL" ? "Bahan" : "Kemasan"}
+                          </span>
+                        ),
+                      },
+                      {
+                        id: "quantity",
+                        label: "Jumlah",
+                        numeric: true,
+                        value: (item) => Number(item.quantity),
+                        cell: (item) => `${item.quantity} ${item.unit.code}`,
+                      },
+                      {
+                        id: "cost",
+                        label: "Biaya masuk",
+                        numeric: true,
+                        value: (item) => Number(item.incomingCost),
+                        cell: (item) => money(item.incomingCost),
+                      },
+                    ]}
                     searchText={(item) =>
                       `${item.name} ${item.sku} ${item.kind}`
                     }
@@ -798,6 +835,32 @@ export function AdminPanel() {
                             ? inventory.suppliers
                             : inventory.items
                       }
+                      columns={[
+                        {
+                          id: "name",
+                          label: section === "satuan" ? "Kode / Nama" : "Nama",
+                          value: (row) => row.name,
+                          cell: (row) => (
+                            <>
+                              <strong>
+                                {"code" in row ? row.code : row.name}
+                              </strong>
+                              {"code" in row && <small>{row.name}</small>}
+                            </>
+                          ),
+                        },
+                        {
+                          id: "detail",
+                          label:
+                            section === "supplier" ? "Kontak" : "Keterangan",
+                          value: (row) =>
+                            "sku" in row
+                              ? `${row.sku} · ${row.unit.code}`
+                              : "contact" in row
+                                ? (row.contact ?? "—")
+                                : "Satuan dasar",
+                        },
+                      ]}
                     >
                       {(pageItems) => (
                         <ul className="admin-master-list">
@@ -1091,6 +1154,61 @@ export function AdminPanel() {
                     <DataList<Entry>
                       label="transaksi"
                       endpoint="/api/admin/lists/receipts"
+                      columns={[
+                        {
+                          id: "occurredAt",
+                          label: "Tanggal / Jenis",
+                          value: (e) => e.occurredAt,
+                          cell: (e) => (
+                            <>
+                              {e.occurredAt.slice(0, 10)}
+                              <small>
+                                {e.kind === "OPENING"
+                                  ? "Saldo awal"
+                                  : "Pembelian"}
+                              </small>
+                            </>
+                          ),
+                        },
+                        {
+                          id: "item",
+                          label: "Barang / Batch",
+                          value: (e) => e.item.name,
+                          cell: (e) => (
+                            <>
+                              <strong>{e.item.name}</strong>
+                              <small>
+                                {e.batch} · {e.supplier?.name ?? "—"}
+                              </small>
+                            </>
+                          ),
+                        },
+                        {
+                          id: "quantity",
+                          label: "Jumlah",
+                          numeric: true,
+                          value: (e) => Number(e.quantity),
+                          cell: (e) => `${e.quantity} ${e.item.unit.code}`,
+                        },
+                        {
+                          id: "totalCost",
+                          label: "Biaya",
+                          numeric: true,
+                          value: (e) => Number(e.totalCost),
+                          cell: (e) => money(e.totalCost),
+                        },
+                        {
+                          id: "reference",
+                          label: "Referensi / Kedaluwarsa",
+                          value: (e) => e.reference,
+                          cell: (e) => (
+                            <>
+                              {e.reference}
+                              <small>{e.expiresAt?.slice(0, 10) ?? "—"}</small>
+                            </>
+                          ),
+                        },
+                      ]}
                       revision={inventory.entries}
                       onUnauthorized={() => {
                         clearPrivateData();
@@ -1153,6 +1271,35 @@ export function AdminPanel() {
                   <DataList<Audit>
                     label="aktivitas audit"
                     endpoint="/api/admin/lists/audit"
+                    columns={[
+                      {
+                        id: "createdAt",
+                        label: "Waktu (UTC)",
+                        value: (e) => e.createdAt,
+                        cell: (e) => e.createdAt.replace("T", " ").slice(0, 19),
+                      },
+                      {
+                        id: "action",
+                        label: "Aktivitas",
+                        value: (e) => e.action,
+                        cell: (e) => (
+                          <>
+                            <strong>{actionNames[e.action] ?? e.action}</strong>
+                            <small>{e.action}</small>
+                          </>
+                        ),
+                      },
+                      {
+                        id: "actorId",
+                        label: "Pelaku",
+                        value: (e) => e.actorId,
+                      },
+                      {
+                        id: "entityId",
+                        label: "Entitas",
+                        value: (e) => e.entityId,
+                      },
+                    ]}
                     revision={audit}
                     onUnauthorized={() => {
                       clearPrivateData();

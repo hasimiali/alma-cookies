@@ -49,7 +49,7 @@ export class InventoryController {
   audit() { return this.db.audit.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }); }
   @Get('lists/receipts')
   async receipts(@Query() query: unknown) {
-    const {q, page, pageSize} = pageQuery.parse(query);
+    const {q, page, pageSize, sort, direction} = pageQuery.parse(query);
     const contains = { contains: q, mode: 'insensitive' as const };
     const where: Prisma.StockEntryWhereInput = q ? { OR: [
       { batch: contains }, { reference: contains }, { item: { name: contains } },
@@ -58,19 +58,21 @@ export class InventoryController {
     return this.db.$transaction(async tx => {
       const total = await tx.stockEntry.count({where});
       const current = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
-      const items = await tx.stockEntry.findMany({where, include: {item: {include: {unit: true}}, supplier: true}, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], skip: (current-1)*pageSize, take: pageSize});
+      const orderBy: Prisma.StockEntryOrderByWithRelationInput = sort === 'item' ? {item:{name:direction}} : ['occurredAt','quantity','totalCost','reference','createdAt'].includes(sort) ? {[sort]:direction} : {createdAt:'desc'};
+      const items = await tx.stockEntry.findMany({where, include: {item: {include: {unit: true}}, supplier: true}, orderBy: [orderBy, {id: 'desc'}], skip: (current-1)*pageSize, take: pageSize});
       return pageResult(items, total, current, pageSize);
     }, {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead});
   }
   @Get('lists/audit')
   async auditPage(@Query() query: unknown) {
-    const {q, page, pageSize} = pageQuery.parse(query);
+    const {q, page, pageSize, sort, direction} = pageQuery.parse(query);
     const contains = { contains: q, mode: 'insensitive' as const };
     const where: Prisma.AuditWhereInput = q ? {OR: [{action: contains}, {actorId: contains}, {entityId: contains}]} : {};
     return this.db.$transaction(async tx => {
       const total = await tx.audit.count({where});
       const current = Math.min(page, Math.max(1, Math.ceil(total/pageSize)));
-      const items = await tx.audit.findMany({where, orderBy: [{createdAt: 'desc'}, {id: 'desc'}], skip: (current-1)*pageSize, take: pageSize});
+      const orderBy: Prisma.AuditOrderByWithRelationInput = ['createdAt','action','actorId','entityId'].includes(sort) ? {[sort]:direction} : {createdAt:'desc'};
+      const items = await tx.audit.findMany({where, orderBy: [orderBy, {id: 'desc'}], skip: (current-1)*pageSize, take: pageSize});
       return pageResult(items,total,current,pageSize);
     }, {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead});
   }

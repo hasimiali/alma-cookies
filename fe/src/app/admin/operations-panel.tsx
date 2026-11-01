@@ -268,6 +268,35 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
           </details>
           <DataList
             label="varian katalog"
+            columns={[
+              {
+                id: "cookie",
+                label: "Kue",
+                value: (v) =>
+                  catalog.cookies.find((c) => c.id === v.cookieId)?.name ??
+                  v.cookieId,
+              },
+              {
+                id: "jar",
+                label: "Toples",
+                value: (v) =>
+                  catalog.jars.find((j) => j.id === v.jarId)?.name ?? v.jarId,
+              },
+              {
+                id: "grams",
+                label: "Netto",
+                numeric: true,
+                value: (v) => v.grams,
+                cell: (v) => `${v.grams} g`,
+              },
+              {
+                id: "price",
+                label: "Harga jual",
+                numeric: true,
+                value: (v) => v.price,
+                cell: (v) => rupiah(v.price),
+              },
+            ]}
             items={catalog.variants}
             searchText={(v) =>
               `${catalog.cookies.find((c) => c.id === v.cookieId)?.name} ${catalog.jars.find((j) => j.id === v.jarId)?.name} ${v.grams} ${v.price}`
@@ -309,6 +338,22 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
           <h3>Struktur parcel</h3>
           <DataList
             label="parcel"
+            columns={[
+              { id: "name", label: "Parcel", value: (p) => p.name },
+              {
+                id: "jars",
+                label: "Jumlah toples",
+                numeric: true,
+                value: (p) => p.jars.length,
+              },
+              {
+                id: "packaging",
+                label: "Kemasan luar",
+                numeric: true,
+                value: (p) => p.packagingPrice,
+                cell: (p) => rupiah(p.packagingPrice),
+              },
+            ]}
             items={catalog.parcels}
             searchText={(p) => `${p.name} ${p.packagingPrice}`}
           >
@@ -333,6 +378,32 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
             <DataList<Event>
               label="resep"
               endpoint="/api/admin/operations/history?kind=RECIPE"
+              columns={[
+                {
+                  id: "name",
+                  label: "Versi resep",
+                  value: (e) => String(e.data.name),
+                  cell: (e) => (
+                    <>
+                      <strong>{String(e.data.name)}</strong>
+                      <small>{e.id}</small>
+                    </>
+                  ),
+                },
+                {
+                  id: "yieldGrams",
+                  label: "Hasil acuan",
+                  numeric: true,
+                  value: (e) => Number(e.data.yieldGrams),
+                  cell: (e) => `${e.data.yieldGrams} g`,
+                },
+                {
+                  id: "createdAt",
+                  label: "Dicatat",
+                  value: (e) => e.createdAt,
+                  cell: (e) => e.createdAt.slice(0, 10),
+                },
+              ]}
               revision={events}
               onUnauthorized={onUnauthorized}
             >
@@ -793,6 +864,45 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
             <DataList<Event>
               label="pesanan"
               endpoint="/api/admin/operations/history?kind=ORDER"
+              columns={[
+                {
+                  id: "reference",
+                  label: "Referensi / Pelanggan",
+                  value: (e) => String(e.data.reference),
+                  cell: (e) => (
+                    <>
+                      <strong>{String(e.data.reference)}</strong>
+                      <small>{String(e.data.customer)}</small>
+                    </>
+                  ),
+                },
+                {
+                  id: "status",
+                  label: "Status",
+                  sortable: false,
+                  value: (e) => currentStatus(e.id),
+                  cell: (e) => (
+                    <span className="admin-pill">{currentStatus(e.id)}</span>
+                  ),
+                },
+                {
+                  id: "subtotal",
+                  label: "Subtotal produk",
+                  numeric: true,
+                  value: (e) => Number(e.data.subtotal),
+                  cell: (e) => rupiah(Number(e.data.subtotal)),
+                },
+                {
+                  id: "shipping",
+                  label: "Ongkir",
+                  numeric: true,
+                  value: (e) => Number(e.data.shipping ?? -1),
+                  cell: (e) =>
+                    e.data.shipping === undefined
+                      ? "Belum disepakati"
+                      : rupiah(Number(e.data.shipping)),
+                },
+              ]}
               revision={events}
               onUnauthorized={onUnauthorized}
             >
@@ -827,6 +937,67 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
           <DataList<Event>
             label="penyerahan"
             endpoint="/api/admin/operations/history?kind=DISPATCHED"
+            columns={[
+              {
+                id: "orderId",
+                label: "Referensi",
+                sortable: false,
+                value: (e) =>
+                  String(
+                    orders.find((o) => o.id === e.data.orderId)?.data
+                      .reference ?? e.data.orderId,
+                  ),
+              },
+              {
+                id: "createdAt",
+                label: "Penyerahan",
+                value: (e) => e.createdAt,
+                cell: (e) => e.createdAt.slice(0, 10),
+              },
+              {
+                id: "revenue",
+                label: "Penjualan produk",
+                numeric: true,
+                sortable: false,
+                value: (e) =>
+                  Number(
+                    orders.find((o) => o.id === e.data.orderId)?.data
+                      .subtotal ?? 0,
+                  ),
+                cell: (e) =>
+                  rupiah(
+                    Number(
+                      orders.find((o) => o.id === e.data.orderId)?.data
+                        .subtotal ?? 0,
+                    ),
+                  ),
+              },
+              {
+                id: "cost",
+                label: "Biaya tercatat",
+                numeric: true,
+                value: (e) => Number(e.data.cost),
+                cell: (e) => rupiah(Number(e.data.cost)),
+              },
+              {
+                id: "difference",
+                label: "Selisih",
+                numeric: true,
+                sortable: false,
+                value: (e) =>
+                  Number(
+                    orders.find((o) => o.id === e.data.orderId)?.data
+                      .subtotal ?? 0,
+                  ) - Number(e.data.cost),
+                cell: (e) =>
+                  rupiah(
+                    Number(
+                      orders.find((o) => o.id === e.data.orderId)?.data
+                        .subtotal ?? 0,
+                    ) - Number(e.data.cost),
+                  ),
+              },
+            ]}
             revision={events}
             onUnauthorized={onUnauthorized}
           >
@@ -854,6 +1025,38 @@ export function OperationsPanel({ section, items, onUnauthorized }: Props) {
           <DataList<Event>
             label="batch"
             endpoint={`/api/admin/operations/history?kind=${section === "produksi" ? "PRODUCTION" : "PACKING"}`}
+            columns={[
+              {
+                id: "batch",
+                label: "Batch",
+                value: (e) => String(e.data.batch),
+              },
+              {
+                id: "occurredAt",
+                label: "Tanggal",
+                value: (e) => String(e.data.occurredAt),
+              },
+              {
+                id: section === "produksi" ? "yieldGrams" : "quantity",
+                label: "Hasil",
+                numeric: true,
+                value: (e) => Number(e.data.yieldGrams ?? e.data.quantity),
+                cell: (e) =>
+                  `${e.data.yieldGrams ?? e.data.quantity} ${section === "produksi" ? "g" : "toples"}`,
+              },
+              {
+                id: "cost",
+                label: "Biaya",
+                numeric: true,
+                value: (e) => Number(e.data.cost),
+                cell: (e) => rupiah(Number(e.data.cost)),
+              },
+              {
+                id: "expiresAt",
+                label: "Kedaluwarsa",
+                value: (e) => String(e.data.expiresAt),
+              },
+            ]}
             revision={events}
             onUnauthorized={onUnauthorized}
           >

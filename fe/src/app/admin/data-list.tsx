@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Dropdown } from "@/components/ui/dropdown";
+import { DataTable, type DataColumn } from "./data-table";
+import type { SortingState } from "@tanstack/react-table";
 
 type Page<T> = { items: T[]; total: number; page: number; pages: number };
 export function DataList<T>({
@@ -13,6 +15,7 @@ export function DataList<T>({
   onUnauthorized,
   hideSearch = false,
   children,
+  columns,
 }: {
   label: string;
   items?: T[];
@@ -21,7 +24,8 @@ export function DataList<T>({
   revision?: unknown;
   onUnauthorized?: () => void;
   hideSearch?: boolean;
-  children: (items: T[]) => ReactNode;
+  children?: (items: T[]) => ReactNode;
+  columns?: DataColumn<T>[];
 }) {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -30,6 +34,7 @@ export function DataList<T>({
   const [loading, setLoading] = useState(Boolean(endpoint));
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [sorting, setSorting] = useState<SortingState>([]);
   useEffect(() => {
     if (!endpoint) return;
     const controller = new AbortController();
@@ -42,6 +47,8 @@ export function DataList<T>({
           q,
           page: String(page),
           pageSize: String(size),
+          sort: sorting[0]?.id ?? "createdAt",
+          direction: sorting[0] ? (sorting[0].desc ? "desc" : "asc") : "desc",
         });
         const res = await fetch(
           `${endpoint}${endpoint.includes("?") ? "&" : "?"}${params}`,
@@ -66,7 +73,7 @@ export function DataList<T>({
     };
     // Callback identity must not restart an in-flight request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endpoint, q, page, size, revision, retry]);
+  }, [endpoint, q, page, size, revision, retry, sorting]);
   const filtered = endpoint
     ? []
     : items.filter((item) =>
@@ -75,6 +82,21 @@ export function DataList<T>({
           .includes(q.trim().toLocaleLowerCase()),
       );
   const total = endpoint ? (remote?.total ?? 0) : filtered.length;
+  const sort = sorting[0];
+  const column = columns?.find((c) => c.id === sort?.id);
+  if (!endpoint && sort && column)
+    filtered.sort((a, b) => {
+      const av = column.value(a),
+        bv = column.value(b);
+      const result =
+        typeof av === "number" && typeof bv === "number"
+          ? av - bv
+          : String(av).localeCompare(String(bv), "id", {
+              numeric: true,
+              sensitivity: "base",
+            });
+      return sort.desc ? -result : result;
+    });
   const pages = endpoint
     ? (remote?.pages ?? 1)
     : Math.max(1, Math.ceil(total / size));
@@ -131,7 +153,21 @@ export function DataList<T>({
             {Math.min(current * size, total)}
           </p>
           {visible.length ? (
-            children(visible)
+            columns ? (
+              <DataTable
+                label={label}
+                rows={visible}
+                columns={columns}
+                sorting={sorting}
+                onSortingChange={(next) => {
+                  setSorting(next);
+                  setPage(1);
+                  setRemote(null);
+                }}
+              />
+            ) : (
+              children?.(visible)
+            )
           ) : (
             <p className="admin-empty">Tidak ada data yang cocok.</p>
           )}

@@ -36,7 +36,7 @@ export class OperationsController {
   }
   @Get('history')
   async history(@Query() query: unknown) {
-    const {q, page, pageSize, kind} = pageQuery.extend({kind:z.enum(['RECIPE','PRODUCTION','PACKING','ORDER','DISPATCHED'])}).parse(query);
+    const {q, page, pageSize, kind, sort, direction} = pageQuery.extend({kind:z.enum(['RECIPE','PRODUCTION','PACKING','ORDER','DISPATCHED'])}).parse(query);
     const eventKind = kind === 'DISPATCHED' ? 'ORDER_STATUS' : kind;
     // JSON data is private. Search the complete ledger in PostgreSQL, not a
     // truncated client snapshot; all values remain bound SQL parameters.
@@ -45,7 +45,11 @@ export class OperationsController {
       const counts = await tx.$queryRaw<{total:bigint}[]>(Prisma.sql`SELECT count(*) AS total FROM "Operation" WHERE ${predicate}`);
       const total = Number(counts[0].total);
       const current = Math.min(page, Math.max(1, Math.ceil(total/pageSize)));
-      const items = await tx.$queryRaw<Event[]>(Prisma.sql`SELECT "id", "kind", "data", "createdAt" FROM "Operation" WHERE ${predicate} ORDER BY "createdAt" DESC, "id" DESC LIMIT ${pageSize} OFFSET ${(current-1)*pageSize}`);
+      const textFields = ['name','reference','batch','occurredAt','expiresAt'];
+      const numericFields = ['yieldGrams','quantity','cost','subtotal','shipping'];
+      const expression = textFields.includes(sort) ? Prisma.sql`lower("data"->>${sort})` : numericFields.includes(sort) ? Prisma.sql`("data"->>${sort})::numeric` : Prisma.sql`"createdAt"`;
+      const order = direction === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+      const items = await tx.$queryRaw<Event[]>(Prisma.sql`SELECT "id", "kind", "data", "createdAt" FROM "Operation" WHERE ${predicate} ORDER BY ${expression} ${order} NULLS LAST, "id" DESC LIMIT ${pageSize} OFFSET ${(current-1)*pageSize}`);
       return pageResult(items,total,current,pageSize);
     }, {isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead});
   }
