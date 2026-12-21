@@ -29,6 +29,9 @@ test('packaged Windows app imports, sells, prints PDF and restores offline', { t
     await click('Pemilik');
     await page.locator('input[name=pin]').fill('123456');
     await click('Simpan PIN dan masuk');
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+    await visible('Mulai dengan katalog Alma');
+    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: 'Impor Excel' }).click();
     await open(workbook);
     await click('Pilih workbook .xlsx');
     await visible(/116 SKU toples/);
@@ -47,6 +50,9 @@ test('packaged Windows app imports, sells, prints PDF and restores offline', { t
     await page.getByLabel('Ukuran toples').selectOption('hexa');
     await page.getByLabel('Isi toples 1').selectOption('cookie-7');
     await click('Tambah ke keranjang');
+    await click('Riwayat Struk');
+    await click('Kembali ke kasir');
+    await visible(/1 × Hexa/);
     await page.getByLabel('Uang diterima (Rp)').fill('100000');
     await click('Selesaikan pembayaran tunai');
     await visible('Pembayaran disimpan.');
@@ -58,6 +64,11 @@ test('packaged Windows app imports, sells, prints PDF and restores offline', { t
     await page.getByRole('heading', { name: 'Buka akses pemilik' }).waitFor();
     await page.locator('input[name=pin]').fill('123456');
     await click('Masuk');
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor();
+    assert.match(await page.locator('.metric').filter({ hasText: 'Penjualan bersih' }).innerText(), /97\.000/);
+    await click('Tutup kas');
+    await page.getByRole('heading', { name: 'Laporan', exact: true }).waitFor();
+    assert.equal(await page.locator('#tutup-kas').evaluate(element => document.activeElement === element), true);
     await click('Cadangan');
     await save(backup);
     await click('Buat cadangan');
@@ -66,6 +77,7 @@ test('packaged Windows app imports, sells, prints PDF and restores offline', { t
     await app.evaluate(({ dialog }) => { dialog.showMessageBox = async () => ({ response: 1 }); });
     await click('Pulihkan cadangan');
     await visible(/Cadangan dipulihkan/);
+    await click('Riwayat Struk');
     await click('Pilih struk');
     await page.getByRole('button', { name: 'Simpan PDF' }).waitFor();
   } finally {

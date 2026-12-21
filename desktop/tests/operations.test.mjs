@@ -52,6 +52,7 @@ test('approved recipe, FIFO production and packing, atomic cash checkout, refund
     assert.equal(cashier.state().availability['jual:sku'], 2);
     assert.equal(cashier.state().availability['kemasan:parcel'], 1);
     assert.equal(owner.report(localDate()).sales.cost, 7000);
+    assert.deepEqual(owner.state().today, { date: localDate(), ...owner.report(localDate()) });
     owner.prices({ id: 'sku', price: 12000, packingCost: 1800 });
     assert.equal(cashier.state().catalog.variants[0].packingCost, undefined);
     assert.equal(owner.state().packingCosts.sku, 1800);

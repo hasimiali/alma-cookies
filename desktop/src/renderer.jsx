@@ -1,4 +1,4 @@
-import React, { cloneElement, useEffect, useId, useState } from 'react';
+import React, { cloneElement, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { quote, rupiah } from '../../fe/src/lib/catalog.ts';
 
@@ -29,8 +29,8 @@ function Form({ label, onSubmit, children, disabled = false }) {
 function Options({ items, placeholder = 'Pilih…' }) {
   return <><option value="">{placeholder}</option>{items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</>;
 }
-function Panel({ title, children }) {
-  return <section className="panel"><h2>{title}</h2>{children}</section>;
+function Panel({ title, children, className = '', id }) {
+  return <section id={id} tabIndex={id ? -1 : undefined} className={`panel ${className}`}><h2>{title}</h2>{children}</section>;
 }
 function Table({ headings, rows }) {
   return <div className="table-scroll" tabIndex={0} role="region" aria-label={headings.join(', ')}><table>
@@ -39,7 +39,19 @@ function Table({ headings, rows }) {
   </table></div>;
 }
 
-function Cashier({ state, run, busy }) {
+function ReceiptActions({ receipt, print, busy }) {
+  return <div className="receipt" aria-live="polite">
+    <strong>Struk #{receipt.id} · {rupiah(receipt.total)}</strong>
+    {receipt.reversed && <p className="badge">Dikembalikan</p>}
+    <p>Tunai {rupiah(receipt.cash)} · Kembalian {rupiah(receipt.cash - receipt.total)}</p>
+    <div className="actions">
+      <button disabled={busy} onClick={() => print(receipt.id, 'print')}>Cetak thermal</button>
+      <button disabled={busy} onClick={() => print(receipt.id, 'pdf')}>Simpan PDF</button>
+    </div>
+  </div>;
+}
+
+function Cashier({ state, run, busy, page, navigate }) {
   const { catalog, shift } = state;
   const [mode, setMode] = useState('jar');
   const [container, setContainer] = useState('');
@@ -48,10 +60,9 @@ function Cashier({ state, run, busy }) {
   const [cash, setCash] = useState('');
   const [search, setSearch] = useState('');
   const [receipt, setReceipt] = useState(null);
-  const [history, setHistory] = useState(null);
-  const [offset, setOffset] = useState(0);
   const [request, setRequest] = useState(() => crypto.randomUUID());
-  const jarIds = mode === 'jar' ? (container ? [container] : []) : catalog.parcels.find(item => item.id === container)?.jars ?? [];
+  const parcel = catalog.parcels.find(item => item.id === container);
+  const jarIds = mode === 'jar' ? (container ? [container] : []) : parcel?.jars ?? [];
   let lines = [];
   let cartError = '';
   try { lines = cart.map(item => quote(catalog, item)); } catch (error) { cartError = error.message; }
@@ -59,12 +70,14 @@ function Cashier({ state, run, busy }) {
   const resetSelection = (nextMode, id) => { setMode(nextMode); setContainer(id); setCookies([]); setSearch(''); };
   const changeCart = value => { setCart(value); setRequest(crypto.randomUUID()); };
   const print = (id, format) => run(format, id, format === 'pdf' ? 'PDF disimpan.' : 'Struk dikirim ke printer.');
-  const loadHistory = next => run('cashier.history', next).then(result => { if (result) { setHistory(result); setOffset(next); } });
   return <>
-    <div className="page-title"><div><small>OPERASIONAL TOKO</small><h1>Kasir</h1></div><span className="status">{shift ? `Kas #${shift.id} terbuka` : 'Kas ditutup'}</span></div>
+    <div hidden={page !== 'Kasir'}>
+    <PageTitle eyebrow="PENJUALAN" title="Kasir" description="Pilih produk dan selesaikan pembayaran tunai.">
+      <span className={`badge ${shift ? 'positive' : ''}`}>{shift ? `Kas #${shift.id} terbuka` : 'Kas ditutup'}</span>
+    </PageTitle>
     {!catalog.variants.length && <p className="notice">Pemilik perlu mengimpor katalog sebelum transaksi pertama.</p>}
     {!shift && state.ownerReady && <Panel title="Buka kas"><Form label="Buka kas" disabled={busy} onSubmit={data => run('cashier.openShift', Number(data.opening), 'Kas dibuka.')}><Field label="Modal tunai (Rp)"><NumberInput name="opening" defaultValue={0} /></Field></Form></Panel>}
-    <div className="split">
+    <div className="split checkout-layout">
       <Panel title="Pilih produk">
         <Form label="Tambah ke keranjang" disabled={busy || !catalog.variants.length} onSubmit={data => {
           const selection = { mode, container, cookies: jarIds.map((_, i) => cookies[i] ?? ''), quantity: Number(data.count) };
@@ -76,25 +89,50 @@ function Cashier({ state, run, busy }) {
           {jarIds.map((jarId, index) => <Field key={`${container}-${index}`} label={`Isi toples ${index + 1}`}><select required value={cookies[index] ?? ''} onChange={event => {
             const next = [...cookies]; next[index] = event.target.value; setCookies(next);
           }}><Options items={catalog.variants.filter(item => item.jarId === jarId).map(item => ({ id: item.cookieId, name: `${catalog.cookies.find(cookie => cookie.id === item.cookieId).name} · ${item.grams} g · ${rupiah(item.price)} · Stok ${state.availability[`jual:${item.id}`] ?? 0}` })).filter(item => item.id === cookies[index] || item.name.toLowerCase().includes(search.toLowerCase()))} /></select></Field>)}
-          {mode === 'parcel' && container && <p>Kemasan per parcel: {rupiah(catalog.parcels.find(item => item.id === container).packagingPrice)} · Stok {state.availability[`kemasan:${container}`] ?? 0}</p>}
+          {mode === 'parcel' && parcel && <p>Kemasan per parcel: {rupiah(parcel.packagingPrice)} · Stok {state.availability[`kemasan:${container}`] ?? 0}</p>}
           <Field label="Jumlah"><NumberInput name="count" defaultValue={1} min={1} max={99} /></Field>
         </Form>
       </Panel>
-      <Panel title="Keranjang & pembayaran">
-        {!cart.length && <p>Keranjang kosong.</p>}
+      <Panel title="Keranjang & pembayaran" className="checkout-panel">
+        {!cart.length && <p className="empty">Keranjang kosong. Tambahkan toples atau parcel untuk memulai.</p>}
         {cartError && <p role="alert">{cartError}</p>}
-        {cart.map((item, index) => <div className="cart-line" key={index}><div><strong>{item.quantity} × {lines[index]?.name ?? item.container}</strong><p>{lines[index]?.slots.map(slot => slot.cookie).join(', ')}</p>{currency(lines[index]?.subtotal)}</div><button type="button" onClick={() => changeCart(cart.filter((_, i) => i !== index))} disabled={busy}>Hapus</button></div>)}
-        <p className="total">{rupiah(total)}</p>
+        {cart.length > 0 && <div className="cart-items" tabIndex={0} role="region" aria-label="Isi keranjang">{cart.map((item, index) => <div className="cart-line" key={index}><div><strong>{item.quantity} × {lines[index]?.name ?? item.container}</strong><p>{lines[index]?.slots.map(slot => slot.cookie).join(', ')}</p>{currency(lines[index]?.subtotal)}</div><button type="button" onClick={() => changeCart(cart.filter((_, i) => i !== index))} disabled={busy}>Hapus</button></div>)}</div>}
+        <div className="checkout-total"><span>Total pembayaran</span><strong className="total">{rupiah(total)}</strong></div>
         <Form label="Selesaikan pembayaran tunai" disabled={busy || !shift || !cart.length || Boolean(cartError)} onSubmit={() => run('cashier.sell', { request, selections: cart, expected: total, cash: Number(cash) }, 'Pembayaran disimpan.').then(result => {
-          if (result) { setReceipt(result); changeCart([]); setCash(''); setHistory(null); setOffset(0); }
+          if (result) { setReceipt(result); changeCart([]); setCash(''); }
         })}>
           <Field label="Uang diterima (Rp)"><NumberInput name="cash" min={total} value={cash} onChange={event => setCash(event.target.value)} /></Field>
           <p>Kembalian: <strong>{cash && Number(cash) >= total ? rupiah(Number(cash) - total) : '—'}</strong></p>
         </Form>
-        {receipt && <div className="receipt" aria-live="polite"><strong>Struk #{receipt.id} · {rupiah(receipt.total)}</strong><p>Tunai {rupiah(receipt.cash)} · Kembalian {rupiah(receipt.cash - receipt.total)}</p><div className="actions"><button disabled={busy} onClick={() => print(receipt.id, 'print')}>Cetak thermal</button><button disabled={busy} onClick={() => print(receipt.id, 'pdf')}>Simpan PDF</button></div></div>}
+        {receipt && <ReceiptActions receipt={receipt} print={print} busy={busy} />}
       </Panel>
     </div>
-    <Panel title="Riwayat struk"><Table headings={['Struk', 'Tanggal', 'Total', 'Status', 'Aksi']} rows={(history ?? state.sales).map(sale => ({ id: sale.id, cells: [`#${sale.id}`, dateText(sale.created), rupiah(sale.total), sale.reversed ? 'Dikembalikan' : 'Lunas', <button disabled={busy} onClick={() => run('cashier.receipt', sale.id).then(result => { if (result) setReceipt(result); })}>Pilih struk</button>] }))} /><div className="actions"><button disabled={busy || !offset} onClick={() => loadHistory(offset - 100)}>Sebelumnya</button><button disabled={busy || (history ?? state.sales).length < 100} onClick={() => loadHistory(offset + 100)}>Berikutnya</button></div></Panel>
+    </div>
+    {page === 'Riwayat Struk' && <ReceiptHistory state={state} run={run} busy={busy} print={print} navigate={navigate} />}
+  </>;
+}
+
+function ReceiptHistory({ state, run, busy, print, navigate }) {
+  const [receipt, setReceipt] = useState(null);
+  const [history, setHistory] = useState(null);
+  const [offset, setOffset] = useState(0);
+  const rows = history ?? state.sales;
+  const load = async next => {
+    const result = next ? await run('cashier.history', next) : null;
+    if (result !== false) { setHistory(result); setOffset(next); }
+  };
+  return <>
+    <PageTitle eyebrow="PENJUALAN" title="Riwayat Struk" description="Temukan dan cetak ulang transaksi yang sudah disimpan.">
+      <button className="primary" onClick={() => navigate('Kasir')} disabled={busy}>Kembali ke kasir</button>
+    </PageTitle>
+    {receipt && <Panel title="Struk terpilih"><ReceiptActions receipt={receipt} print={print} busy={busy} /></Panel>}
+    <Panel title="Daftar transaksi">
+      <Table headings={['Struk', 'Tanggal', 'Total', 'Status', 'Aksi']} rows={rows.map(sale => ({ id: sale.id, cells: [
+        `#${sale.id}`, dateText(sale.created), rupiah(sale.total), <span className={`badge ${sale.reversed ? '' : 'positive'}`}>{sale.reversed ? 'Dikembalikan' : 'Lunas'}</span>,
+        <button disabled={busy} onClick={() => run('cashier.receipt', sale.id).then(result => { if (result) setReceipt(result); })}>Pilih struk</button>,
+      ] }))} />
+      <div className="actions"><button disabled={busy || !offset} onClick={() => load(offset - 100)}>Sebelumnya</button><button disabled={busy || rows.length < 100} onClick={() => load(offset + 100)}>Berikutnya</button></div>
+    </Panel>
   </>;
 }
 
@@ -102,17 +140,21 @@ function Import({ state, run, busy }) {
   const [preview, setPreview] = useState(null);
   const catalog = preview?.catalog;
   const issues = preview?.issues ?? state.imported?.issues;
+  const omitted = issues?.filter(issue => /tidak diimpor|belum tersedia sebagai SKU/.test(issue.message)) ?? [];
+  const review = issues?.filter(issue => !omitted.includes(issue)) ?? [];
   return <Panel title="Impor workbook Alma 2026">
     <p>Harga final, netto, dan kemasan dibandingkan dengan aturan katalog Alma. Harga draft, stok fisik, serta harga pembelian kemasan tidak diisi dari harga jual Excel.</p>
     {!state.imported && <button disabled={busy} onClick={() => run('owner.preview').then(result => setPreview(result ?? null))}>Pilih workbook .xlsx</button>}
     {state.imported && <p className="notice">Impor awal disetujui {dateText(state.imported.created)}.</p>}
     {preview && !state.imported && <>
-      <p>{preview.sheets} sheet · {catalog.variants.length} SKU toples · {catalog.parcels.length} parcel · {preview.supplies.length} harga acuan · {preview.recipes.length} draft resep</p>
-      <p>Catatan di bawah tidak menghalangi impor data yang lolos. Resep tetap berupa draft sampai ditinjau pemilik.</p>
-      <button className="primary" disabled={busy} onClick={() => run('owner.importWorkbook', undefined, 'Impor awal disimpan.')}>Setujui impor awal</button>
+      <div className="import-summary">
+        <div><small>PRATINJAU SIAP</small><p><strong>{catalog.variants.length} SKU toples · {catalog.parcels.length} parcel</strong></p><p>{preview.sheets} sheet · {preview.supplies.length} harga acuan · {preview.recipes.length} draft resep</p></div>
+        <button className="primary" disabled={busy} onClick={() => run('owner.importWorkbook', undefined, 'Impor awal disimpan.')}>Setujui impor awal</button>
+      </div>
+      <p>Data yang lolos dapat disimpan. Resep tetap berupa draft sampai ditinjau pemilik.</p>
       <details><summary>Pratinjau harga jual dan netto</summary><Table headings={['Kue', 'Toples', 'Netto', 'Harga']} rows={catalog.variants.map(item => ({ id: item.id, cells: [catalog.cookies.find(cookie => cookie.id === item.cookieId).name, catalog.jars.find(jar => jar.id === item.jarId).name, `${item.grams} g`, rupiah(item.price)] }))} /><Table headings={['Parcel', 'Harga kemasan']} rows={catalog.parcels.map(item => ({ id: item.id, cells: [item.name, rupiah(item.packagingPrice)] }))} /></details>
     </>}
-    {issues?.length > 0 && <details open><summary>{issues.length} catatan validasi</summary><Table headings={['Sheet', 'Sel', 'Catatan']} rows={issues.map((issue, id) => ({ id, cells: [issue.sheet, issue.cell, issue.message] }))} /></details>}
+    {[[omitted, 'entri dilewati'], [review, 'catatan untuk ditinjau']].map(([entries, label]) => entries.length > 0 && <details key={label}><summary>{entries.length} {label}</summary><Table headings={['Sheet', 'Sel', 'Catatan']} rows={entries.map((issue, id) => ({ id, cells: [issue.sheet, issue.cell, issue.message] }))} /></details>)}
   </Panel>;
 }
 
@@ -225,7 +267,7 @@ function Reports({ state, run, busy }) {
       <Panel title="Penjualan harian"><Form label="Lihat laporan" disabled={busy} onSubmit={data => run('owner.report', data.date).then(result => { if (result) setReport({ ...result, date: data.date }); })}><Field label="Tanggal"><input type="date" name="date" required defaultValue={today()} /></Field></Form>
       {report && <><p>{report.date} · {report.sales.count} transaksi · {report.refunds.count} pengembalian</p><p>Penjualan {rupiah(report.sales.revenue)} · Tunai dikembalikan {rupiah(report.refunds.revenue)}</p><p>Penjualan bersih: {rupiah(report.sales.revenue - report.refunds.revenue)} · HPP bersih: {rupiah(report.sales.cost - report.refunds.cost)}</p><p>Margin kotor: {rupiah(report.sales.revenue - report.refunds.revenue - report.sales.cost + report.refunds.cost)}</p></>}
       </Panel>
-      <Panel title="Tutup kas"><Form label="Tutup kas" disabled={busy || !state.shift} onSubmit={data => run('owner.closeShift', Number(data.counted), 'Kas ditutup.').then(result => { if (result) setClose(result); })}><Field label="Tunai hasil hitung (Rp)"><NumberInput name="counted" /></Field></Form>{close && <p>Seharusnya {rupiah(close.expected)} · Dihitung {rupiah(close.counted)} · Selisih {rupiah(close.discrepancy)}</p>}</Panel>
+      <Panel title="Tutup kas" id="tutup-kas"><Form label="Tutup kas" disabled={busy || !state.shift} onSubmit={data => run('owner.closeShift', Number(data.counted), 'Kas ditutup.').then(result => { if (result) setClose(result); })}><Field label="Tunai hasil hitung (Rp)"><NumberInput name="counted" /></Field></Form>{close && <p>Seharusnya {rupiah(close.expected)} · Dihitung {rupiah(close.counted)} · Selisih {rupiah(close.discrepancy)}</p>}</Panel>
     </div>
     <Panel title="Pengembalian penuh"><p>Masukkan nomor struk dan kembalikan uang tunai sebesar total struk. Kembalikan stok hanya jika seluruh barang masih layak dijual.</p><Form label="Catat pengembalian tunai" disabled={busy || !state.shift} onSubmit={data => {
       if (window.confirm(`Catat pengembalian penuh untuk struk #${data.id}?`)) run('owner.refund', { id: Number(data.id), reason: data.reason, restock: data.restock === 'on' }, 'Pengembalian disimpan.').then(result => { if (result !== false) setReport(null); });
@@ -235,19 +277,114 @@ function Reports({ state, run, busy }) {
   </>;
 }
 
-const ownerTabs = [['Excel', Import], ['Stok', Stock], ['Harga', Pricing], ['Resep & HPP', Recipes], ['Produksi', Production], ['Laporan', Reports]];
+function PageTitle({ eyebrow, title, description, children }) {
+  return <div className="page-title">
+    <div><small>{eyebrow}</small><h1 tabIndex={-1}>{title}</h1>{description && <p>{description}</p>}</div>
+    {children}
+  </div>;
+}
+
+function Dashboard({ state, navigate, busy }) {
+  const { sales, refunds, date } = state.today;
+  const expired = state.balances.filter(item => item.expired > 0).length;
+  const metrics = [
+    ['Penjualan bersih', rupiah(sales.revenue - refunds.revenue), `${refunds.count} pengembalian hari ini`],
+    ['Transaksi', String(sales.count), 'Penjualan tercatat hari ini'],
+    ['Status kas', state.shift ? 'Terbuka' : 'Ditutup', state.shift ? `Shift #${state.shift.id}` : 'Tidak ada shift aktif'],
+    ['Barang kedaluwarsa', String(expired), 'Jenis barang dengan stok kedaluwarsa'],
+  ];
+  const hasStock = Object.keys(state.availability).some(sku => sku.startsWith('jual:'));
+  return <>
+    <div className="dashboard-banner">
+      <PageTitle eyebrow="RANGKUMAN TOKO" title="Dashboard" description={new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(new Date(`${date}T12:00:00`))}>
+        <button className="banner-action" disabled={busy} onClick={() => navigate('Kasir')}>Buka kasir <span aria-hidden="true">→</span></button>
+      </PageTitle>
+    </div>
+    {!state.imported && <div className="setup-callout"><div><strong>Mulai dengan katalog Alma</strong><p>Impor workbook sebelum mencatat stok atau penjualan.</p></div><button className="primary" onClick={() => navigate('Excel')} disabled={busy}>Impor Excel</button></div>}
+    {state.imported && !hasStock && <div className="setup-callout"><div><strong>Belum ada stok siap jual</strong><p>Catat stok fisik atau kemas hasil produksi sebelum berjualan.</p></div><button onClick={() => navigate('Stok')} disabled={busy}>Lihat stok</button></div>}
+    <div className="metric-grid" aria-label="Ringkasan hari ini">{metrics.map(([label, value, detail]) => <section className="metric" key={label}>
+      <h2>{label}</h2><strong>{value}</strong><p>{detail}</p>
+    </section>)}</div>
+    <div className="split dashboard-columns">
+      <Panel title="Transaksi terbaru">
+        <Table headings={['Struk', 'Waktu', 'Total', 'Status']} rows={state.sales.slice(0, 5).map(sale => ({ id: sale.id, cells: [`#${sale.id}`, dateText(sale.created), rupiah(sale.total), <span className={`badge ${sale.reversed ? '' : 'positive'}`}>{sale.reversed ? 'Dikembalikan' : 'Lunas'}</span>] }))} />
+        <button onClick={() => navigate('Laporan')} disabled={busy}>Lihat laporan</button>
+      </Panel>
+      <Panel title="Aksi cepat">
+        <div className="quick-actions">
+          <button onClick={() => navigate('Stok')} disabled={busy}>Catat stok <span aria-hidden="true">→</span></button>
+          <button onClick={() => navigate('Produksi')} disabled={busy}>Catat produksi <span aria-hidden="true">→</span></button>
+          <button onClick={() => navigate('Laporan', 'tutup-kas')} disabled={busy || !state.shift}>Tutup kas <span aria-hidden="true">→</span></button>
+        </div>
+      </Panel>
+    </div>
+  </>;
+}
+
+const ownerPages = [
+  ['Dashboard', 'Dashboard', 'grid'],
+  ['Stok', 'Stok', 'box', Stock, 'Catat barang masuk dan lihat saldo yang tersedia.'],
+  ['Harga', 'Harga', 'tag', Pricing, 'Kelola harga jual, satuan bahan dan estimasi biaya kemasan.'],
+  ['Resep & HPP', 'Resep & HPP', 'book', Recipes, 'Tinjau resep dan hitung estimasi biaya produksi.'],
+  ['Produksi', 'Produksi', 'layers', Production, 'Catat pembuatan kue dan pengemasan toples.'],
+  ['Laporan', 'Laporan', 'chart', Reports, 'Pantau penjualan, pengembalian, dan kas harian.'],
+  ['Excel', 'Impor Excel', 'file', Import, 'Tinjau katalog dan data awal dari workbook Alma.'],
+  ['Cadangan', 'Cadangan', 'drive', null, 'Simpan atau pulihkan data dari cadangan lokal.'],
+];
+const icons = {
+  cart: 'M3 4h2l2.4 11h10.9l2.1-7H6M9 20h.01m8 0h.01',
+  receipt: 'M6 3l2 2 2-2 2 2 2-2 2 2 2-2v18l-2-2-2 2-2-2-2 2-2-2-2 2V3zm3 6h6m-6 4h6',
+  grid: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
+  box: 'M4 7l8-4 8 4v10l-8 4-8-4zm0 0 8 4 8-4m-8 4v10',
+  tag: 'M4 4h8l8 8-8 8-8-8zm4 4h.01',
+  book: 'M5 4h13v16H6a2 2 0 010-4h12M5 4v13m4-9h5m-5 4h5',
+  layers: 'm3 8 9-5 9 5-9 5zm0 4 9 5 9-5m-18 4 9 5 9-5',
+  chart: 'M4 4v16h16M8 16v-4m4 4V8m4 8v-6',
+  file: 'M6 3h8l4 4v14H6zm7 0v5h5M9 12h6m-6 4h6',
+  drive: 'M5 5h14l2 10v4H3v-4zm-2 10h18m-5 2h.01',
+  lock: 'M6 11h12v9H6zm2 0V7a4 4 0 018 0v4m-4 4v2',
+};
+
+function Icon({ name }) {
+  return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>;
+}
+
+function Sidebar({ page, owner, busy, navigate }) {
+  const item = (id, label, icon) => <button key={id} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)} disabled={busy}><Icon name={icon} />{label}</button>;
+  return <aside className="sidebar">
+    <div className="sidebar-brand"><span className="brand-mark" aria-hidden="true">A</span><div><strong>Alma Cookies</strong><small>RUANG KERJA</small></div></div>
+    <nav aria-label="Navigasi utama">
+      <div className="nav-group"><small>PENJUALAN</small>{item('Kasir', 'Kasir', 'cart')}{item('Riwayat Struk', 'Riwayat Struk', 'receipt')}</div>
+      <div className="nav-group"><small>OPERASIONAL</small>{owner ? ownerPages.map(([id, label, icon]) => item(id, label, icon)) : item('Pemilik', 'Pemilik', 'lock')}</div>
+    </nav>
+    <div className="sidebar-footer"><span className="offline-dot" aria-hidden="true" /> Offline · Data di PC ini</div>
+  </aside>;
+}
+
 function App() {
   const [state, setState] = useState(null);
   const [owner, setOwner] = useState(null);
-  const [view, setView] = useState('Kasir');
-  const [tab, setTab] = useState('Excel');
+  const [page, setPage] = useState('Kasir');
+  const [target, setTarget] = useState('');
+  const main = useRef(null);
+  const previousPage = useRef(page);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [databaseRevision, setDatabaseRevision] = useState(0);
   async function refresh(asOwner) {
     setState(await command('cashier.state'));
     setOwner(asOwner ? await command('owner.state') : null);
   }
   useEffect(() => { refresh(false).catch(error => setFeedback({ error: true, text: error.message })); }, []);
+  useEffect(() => {
+    if (previousPage.current !== page) {
+      previousPage.current = page;
+      window.scrollTo(0, 0);
+      const visibleHeading = [...main.current.querySelectorAll('h1')].find(heading => !heading.closest('[hidden]'));
+      visibleHeading?.focus({ preventScroll: true });
+    }
+    if (target) document.getElementById(target)?.focus();
+  }, [page, target]);
   async function run(action, input, success) {
     if (!action) { setFeedback({ error: true, text: input }); return false; }
     setBusy(true);
@@ -256,9 +393,10 @@ function App() {
       const result = await command(action, input);
       const lock = action === 'lock' || (action === 'owner.restore' && result);
       const unlock = action === 'unlock';
-      if (lock) setView('Kasir');
-      if (unlock) setView('Pemilik');
+      if (action === 'owner.restore' && result) setDatabaseRevision(revision => revision + 1);
       await refresh(!lock && (unlock || Boolean(owner)));
+      if (lock) setPage('Kasir');
+      if (unlock) setPage('Dashboard');
       if (success && result !== false) setFeedback({ text: success });
       return result;
     } catch (error) {
@@ -266,22 +404,33 @@ function App() {
       return false;
     } finally { setBusy(false); }
   }
-  const OwnerTab = ownerTabs.find(([label]) => label === tab)?.[1];
-  return <>
-    <header><strong>ALMA COOKIES</strong><nav aria-label="Ruang kerja"><button aria-pressed={view === 'Kasir'} onClick={() => owner ? run('lock') : setView('Kasir')} disabled={busy}>Kasir</button><button aria-pressed={view !== 'Kasir'} onClick={() => setView('Pemilik')} disabled={busy}>Pemilik</button></nav><span>• Offline</span></header>
-    <main>
+  async function navigate(next, focus = '') {
+    setTarget(focus);
+    if (owner && ['Kasir', 'Riwayat Struk'].includes(next)) {
+      const result = await run('lock');
+      if (result === false) return;
+    } else setFeedback(null);
+    setPage(next);
+  }
+  const [, label, , OwnerPage, description] = ownerPages.find(([id]) => id === page) ?? [];
+  const cashierPage = ['Kasir', 'Riwayat Struk'].includes(page);
+  return <div className="app-shell">
+    <Sidebar page={page} owner={owner} busy={busy} navigate={navigate} />
+    <div className="workspace">
+    <header className="topbar"><span>{cashierPage ? 'Penjualan' : 'Ruang pemilik'} <span aria-hidden="true">/</span> <strong>{label ?? page}</strong></span>{owner && <button disabled={busy} onClick={() => run('lock')}><Icon name="lock" />Kunci akses</button>}</header>
+    <main ref={main}>
       <div className="feedback" role={feedback?.error ? 'alert' : 'status'}>{feedback && <p className={feedback.error ? 'error' : 'notice'}>{feedback.text}</p>}{busy && <p>Memproses…</p>}</div>
-      {state && <div hidden={view !== 'Kasir'}><Cashier state={state} run={run} busy={busy} /></div>}
-      {state && view === 'Pemilik' && <>
-        <div className="page-title"><div><small>OPERASIONAL TOKO</small><h1>Ruang pemilik</h1></div></div>
-        {!owner ? <Panel title={state.ownerReady ? 'Buka akses pemilik' : 'Buat PIN pemilik'}><Form label={state.ownerReady ? 'Masuk' : 'Simpan PIN dan masuk'} disabled={busy} onSubmit={data => run('unlock', data.pin)}><Field label="PIN · 6–12 angka"><input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" required /></Field></Form></Panel> : <>
-          <nav className="tabs" aria-label="Menu pemilik">{ownerTabs.map(([label]) => <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)} disabled={busy}>{label}</button>)}<button aria-pressed={tab === 'Data'} onClick={() => setTab('Data')} disabled={busy}>Cadangan</button></nav>
-          {OwnerTab && <OwnerTab state={owner} run={run} busy={busy} />}
-          {tab === 'Data' && <Panel title="Cadangan database"><p>Simpan salinan database ke media lain. Pemulihan mengganti seluruh data aktif, termasuk PIN pemilik.</p><div className="actions"><button disabled={busy} onClick={() => run('owner.backup', undefined, 'Cadangan disimpan.')}>Buat cadangan</button><button disabled={busy} onClick={() => run('owner.restore', undefined, 'Cadangan dipulihkan. Masuk lagi dengan PIN dari cadangan.')}>Pulihkan cadangan</button></div></Panel>}
+      {state && <Cashier key={databaseRevision} state={state} run={run} busy={busy} page={page} navigate={navigate} />}
+      {state && !cashierPage && <>
+        {!owner ? <><PageTitle eyebrow="OPERASIONAL" title="Ruang pemilik" description="Masuk untuk melihat ringkasan toko dan mengelola operasional." /><Panel className="login-panel" title={state.ownerReady ? 'Buka akses pemilik' : 'Buat PIN pemilik'}><Form label={state.ownerReady ? 'Masuk' : 'Simpan PIN dan masuk'} disabled={busy} onSubmit={data => run('unlock', data.pin)}><Field label="PIN · 6–12 angka"><input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" required /></Field></Form></Panel></> : <>
+          {page === 'Dashboard' ? <Dashboard state={owner} navigate={navigate} busy={busy} /> : <PageTitle eyebrow="OPERASIONAL" title={label} description={description} />}
+          {OwnerPage && <OwnerPage state={owner} run={run} busy={busy} />}
+          {page === 'Cadangan' && <Panel title="Cadangan database"><p>Simpan salinan database ke media lain. Pemulihan mengganti seluruh data aktif, termasuk PIN pemilik.</p><div className="actions"><button className="primary" disabled={busy} onClick={() => run('owner.backup', undefined, 'Cadangan disimpan.')}>Buat cadangan</button><button disabled={busy} onClick={() => run('owner.restore', undefined, 'Cadangan dipulihkan. Masuk lagi dengan PIN dari cadangan.')}>Pulihkan cadangan</button></div></Panel>}
         </>}
       </>}
     </main>
-  </>;
+    </div>
+  </div>;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

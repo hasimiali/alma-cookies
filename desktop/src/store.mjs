@@ -155,6 +155,7 @@ export function openStore(file) {
       }),
       state: () => ({
         ...commands.cashier.state(), imported: get('imported'), supplies: get('supplies', []), recipes: estimates(), packingCosts: get('packingCosts', {}),
+        today: { date: day(), ...commands.owner.report(day()) },
         items: stockItems(),
         balances: db.prepare("SELECT sku, SUM(qty) / 1000.0 AS qty, SUM(CASE WHEN expiry <> '' AND expiry < ? THEN qty ELSE 0 END) / 1000.0 AS expired FROM lots WHERE qty > 0 GROUP BY sku").all(day()),
         events: db.prepare('SELECT * FROM events ORDER BY id DESC LIMIT 100').all().map(row => ({ ...row, data: JSON.parse(row.data) })),
