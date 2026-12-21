@@ -1,0 +1,32 @@
+# Alma Cookies desktop
+
+The Windows app uses one PC, one local SQLite database, and no connection to the storefront or VPS. The packaged app includes its own runtime. Excel, Node.js and PostgreSQL are not needed to run the installer or app.
+
+## Install and set up
+
+Build on Windows with Node.js 22.13+:
+
+```powershell
+cd desktop
+npm ci
+npm test
+npm run package:win
+```
+
+The per-user installer is `desktop/dist/installer/Alma Cookies Setup 0.1.0.exe`. It is unsigned; Windows may show a publisher warning. For development, `npm run build` followed by `npm start` launches the app directly.
+
+With the private workbook present at the repository root, run `npm run test:desktop` after packaging. This launches the unpacked Windows executable in an isolated profile and checks import, checkout, PDF and database recovery with the renderer offline.
+
+1. Open **Pemilik** and create a PIN. Switching back to **Kasir** locks owner access. Prefer a dedicated Windows login; the PIN controls the app views and does not protect the database from someone with access to that Windows account or its files.
+2. In **Excel**, select the private `alma cookies 2026 FINAL new.xlsx`. Review prices, weights, and sheet/cell validation notes, then approve the initial import. The file is read locally and excluded from the installer and Git history. The importer is specific to the Alma 2026 workbook layout. Use **Harga** and **Resep & HPP** for later changes; the initial import cannot be applied twice.
+3. Confirm ingredient price units and map recipe drafts to the appropriate finished cookie. Review workbook notes before approving: accessory ingredients described only in notes are not automatically added as measured quantities. Only approved recipes can be used in production. The 1 kg reference prices and rejected SKU combinations are not sold by the cashier.
+4. Enter counted stock or purchases in **Stok**. For ready-to-sell opening stock, select **Siap jual**; for parcel packaging, select the exact parcel format. Set actual lot cost and expiry when applicable. No stock is inferred from Excel.
+5. In **Kasir**, open a shift with the starting cash, add jars or parcels, and enter cash received. Print from the saved receipt or save a PDF. For thermal printing, install the Windows printer driver and set the correct roll width in printer preferences before printing a sample. The receipt uses a narrow layout for 58 mm and 80 mm rolls; the PDF uses an A5 page.
+6. In **Pemilik → Laporan**, enter counted drawer cash to close the shift. Full cash refunds require an open shift, the original receipt number and a reason. Only choose restock if the entire purchase is fit to resell.
+
+## Data and costing
+
+- On this workbook the preview imports 116 jar variants, 33 parcel formats, 44 cost references and 16 draft recipes. The preview flags cached Excel errors and unsupported entries. It does not execute Excel formulas; known recipe references are converted to material links and HPP is recalculated from approved inputs.
+- Estimated HPP uses current ingredient reference prices, recipe yield and an owner-entered estimate for jar packaging. Actual production uses nonexpired lots in FIFO entry order plus actual overhead; packing adds the consumed empty jar cost. Parcel checkout adds one outer packaging selling price and consumes one physical package per parcel.
+- Checkout records the sale, price and cost snapshots, cash and stock allocations in one transaction. Reusing a checkout request returns the original receipt. Reprinting does not resell anything. The daily report is a cash-sales and gross-margin report, without tax, shipping, partial refunds or full accounting. No stock reservation or website-order import is included.
+- The database is `alma-v1.sqlite` in Electron’s per-user app data directory. Use **Cadangan** to save a SQLite backup to separate media. Restore replaces the current database after confirmation and keeps a pre-restore backup in the app data `backups` folder. Backups contain the owner PIN verifier, recipes, costs and sales; keep them private. The old database is not restored by reinstalling the app.

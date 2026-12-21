@@ -4,6 +4,7 @@
 
 - `fe/`: Next.js storefront, browser-local configurator, photography guide, and frontend tests.
 - `be/`: NestJS/PostgreSQL/Prisma private operational API.
+- `desktop/`: Offline Windows cashier and owner operations, with a separate local SQLite database. See [desktop setup](docs/desktop.md).
 - `docs/`: operational architecture and setup documentation.
 - `deploy/`: existing Nginx integration examples; no live services are changed.
 
