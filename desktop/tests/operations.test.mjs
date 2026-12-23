@@ -60,6 +60,10 @@ test('approved recipe, FIFO production and packing, atomic cash checkout, refund
     owner.refund({ id: receipt.id, reason: 'Rusak', restock: false });
     assert.throws(() => owner.refund({ id: receipt.id, reason: 'Ulang', restock: false }), /sudah/);
     const second = cashier.sell({ ...checkout, request: 'two', expected: 29000 });
+    const receiptDay = new Intl.DateTimeFormat('sv-SE').format(new Date(receipt.created));
+    assert.equal(cashier.history({ id: receipt.id, date: receiptDay }).rows[0].id, receipt.id);
+    assert.deepEqual(cashier.history({ id: receipt.id, date: '2000-01-01' }), { rows: [], hasNext: false });
+    assert.throws(() => cashier.history({ date: '2026-02-30' }), /Tanggal/);
     owner.refund({ id: second.id, reason: 'Batal', restock: true });
     assert.equal(cashier.state().availability['jual:sku'], 2);
     assert.deepEqual(owner.closeShift(9900), { expected: 10000, counted: 9900, discrepancy: -100 });

@@ -113,10 +113,22 @@ export function openStore(file) {
       return { ...recipe, estimate };
     });
   };
+  const history = ({ offset = 0, id, date = '' } = {}) => {
+    const filters = [];
+    const values = [];
+    if (id !== undefined) { filters.push('id = ?'); values.push(integer(id, 1)); }
+    if (date) { filters.push("date(created, 'localtime') = ?"); values.push(expiryDate(date)); }
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+    const rows = db.prepare(`SELECT id, created, total, reversed FROM sales ${where} ORDER BY id DESC LIMIT 101 OFFSET ?`).all(...values, integer(offset));
+    return { rows: rows.slice(0, 100), hasNext: rows.length > 100 };
+  };
   const commands = {
     cashier: {
-      state: () => ({ catalog: catalog(), ownerReady: ownerReady(), shift: shift(), availability: saleAvailability(), sales: db.prepare('SELECT id, created, total, reversed FROM sales ORDER BY id DESC LIMIT 100').all() }),
-      history: offset => db.prepare('SELECT id, created, total, reversed FROM sales ORDER BY id DESC LIMIT 100 OFFSET ?').all(integer(offset)),
+      state: () => {
+        const { rows, hasNext } = history();
+        return { catalog: catalog(), ownerReady: ownerReady(), shift: shift(), availability: saleAvailability(), sales: rows, moreSales: hasNext };
+      },
+      history,
       receipt: id => publicSale(getSale(id)) ?? fail('Struk tidak ditemukan.'),
       quote: quotes,
       openShift: opening => {

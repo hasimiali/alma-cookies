@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, session } from 'electron';
 import { backup, DatabaseSync } from 'node:sqlite';
-import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspectWorkbook } from './workbook.mjs';
@@ -14,12 +14,15 @@ let owner = false;
 let busy = false;
 let nextPinAttempt = 0;
 let backupPath;
+let preferencesPath;
+let preferences = {};
+let automaticBackup;
 const browserPreferences = { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: !app.isPackaged };
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 async function printReceipt(id, pdf) {
-  const sale = store.commands.cashier.receipt(id);
+  const sale = id === null ? null : store.commands.cashier.receipt(id);
   let path;
   if (pdf) {
     const result = await dialog.showSaveDialog(window, { defaultPath: `alma-struk-${sale.id}.pdf`, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
@@ -27,8 +30,10 @@ async function printReceipt(id, pdf) {
     path = result.filePath;
   }
   const printWindow = new BrowserWindow({ show: false, webPreferences: browserPreferences });
-  const detail = sale.lines.map(line => `<p>${line.subtotal / line.unitPrice} × ${escape(line.name)}<br>${line.slots.map(slot => escape(`${slot.cookie} · ${slot.grams} g`)).join('<br>')}${line.packaging ? `<br>Kemasan: ${rupiah(line.packaging)} per parcel` : ''}<br><b>${rupiah(line.subtotal)}</b></p>`).join('');
-  const html = `<!doctype html><html lang="id"><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>body{font:12px monospace;width:48mm;max-width:100%;margin:0 auto;overflow-wrap:anywhere}h1{font-size:17px;text-align:center}p{margin:8px 0}hr{border:0;border-top:1px dashed}</style><h1>Alma Cookies</h1><p>Struk #${sale.id}<br>${escape(new Date(sale.created).toLocaleString('id-ID'))}</p>${sale.reversed ? '<b>DIKEMBALIKAN</b>' : ''}<hr>${detail}<hr><p>Total: ${rupiah(sale.total)}<br>Tunai: ${rupiah(sale.cash)}<br>Kembali: ${rupiah(sale.cash - sale.total)}</p><p>Terima kasih!</p></html>`;
+  const width = !pdf && preferences.rollWidth === 80 ? 72 : 48;
+  const detail = sale?.lines.map(line => `<p>${line.subtotal / line.unitPrice} × ${escape(line.name)}<br>${line.slots.map(slot => escape(`${slot.cookie} · ${slot.grams} g`)).join('<br>')}${line.packaging ? `<br>Kemasan: ${rupiah(line.packaging)} per parcel` : ''}<br><b>${rupiah(line.subtotal)}</b></p>`).join('');
+  const content = sale ? `<p>Struk #${sale.id}<br>${escape(new Date(sale.created).toLocaleString('id-ID'))}</p>${sale.reversed ? '<b>DIKEMBALIKAN</b>' : ''}<hr>${detail}<hr><p>Total: ${rupiah(sale.total)}<br>Tunai: ${rupiah(sale.cash)}<br>Kembali: ${rupiah(sale.cash - sale.total)}</p><p>Terima kasih!</p>` : `<p>UJI PRINTER · ${preferences.rollWidth === 80 ? 80 : 58} mm</p><hr><p>Pastikan garis dan teks tercetak utuh.</p><p>Contoh: ${rupiah(97500)}</p><hr><p>Bukan transaksi.</p>`;
+  const html = `<!doctype html><html lang="id"><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>body{font:12px monospace;width:${width}mm;max-width:100%;margin:0 auto;overflow-wrap:anywhere}h1{font-size:17px;text-align:center}p{margin:8px 0}hr{border:0;border-top:1px dashed}</style><h1>Alma Cookies</h1>${content}</html>`;
   try {
     await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
     if (pdf) {
@@ -53,6 +58,51 @@ function verifyBackup(path) {
   }
 }
 
+async function savePreferences(changes) {
+  const next = { ...preferences, ...changes };
+  const temporary = `${preferencesPath}.tmp`;
+  try {
+    await writeFile(temporary, JSON.stringify(next));
+    await rename(temporary, preferencesPath);
+    preferences = next;
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+async function writeBackup(destination) {
+  const temporary = `${destination}.${stamp()}.tmp`;
+  try {
+    await backup(store.db, temporary);
+    verifyBackup(temporary);
+    await rename(temporary, destination);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+async function backUpAutomatically() {
+  const { backupFolder, lastAutomatic } = preferences;
+  if (!backupFolder || (lastAutomatic && Date.now() - Date.parse(lastAutomatic.date) < 24 * 60 * 60 * 1000)) return;
+  const destination = join(backupFolder, `alma-auto-${stamp()}.sqlite`);
+  try {
+    await writeBackup(destination);
+  } catch {
+    await savePreferences({ backupWarning: 'Cadangan otomatis gagal. Sambungkan media cadangan dan pastikan folder dapat ditulis.' });
+    return;
+  }
+  const lastBackup = { date: new Date().toISOString(), destination };
+  await savePreferences({ lastBackup, lastAutomatic: lastBackup, backupWarning: null });
+}
+
+function scheduleBackup() {
+  if (busy || automaticBackup || !preferences.backupFolder) return;
+  automaticBackup = backUpAutomatically().catch(error => {
+    preferences = { ...preferences, backupWarning: 'Status cadangan otomatis tidak dapat disimpan. Periksa penyimpanan PC.' };
+    console.error(error.message);
+  }).finally(() => { automaticBackup = null; });
+}
+
 async function createWindow() {
   // The renderer uses packaged local assets exclusively. No web requests are needed.
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => callback({ cancel: /^(https?|wss?):/i.test(details.url) }));
@@ -60,7 +110,11 @@ async function createWindow() {
   const userData = app.getPath('userData');
   const databasePath = join(userData, 'alma-v1.sqlite');
   backupPath = join(userData, 'backups');
+  preferencesPath = join(userData, 'desktop-preferences.json');
   await mkdir(backupPath, { recursive: true });
+  try { preferences = JSON.parse(await readFile(preferencesPath, 'utf8')) ?? {}; } catch (error) {
+    if (error.code !== 'ENOENT') console.error(error.message);
+  }
   store = openStore(databasePath);
   window = new BrowserWindow({ width: 1280, height: 840, minWidth: 840, minHeight: 630, backgroundColor: '#f5f0e7', autoHideMenuBar: true, webPreferences: { ...browserPreferences, preload: join(__dirname, 'preload.cjs') } });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -71,6 +125,7 @@ async function createWindow() {
     if (busy) return { error: 'Tunggu proses sebelumnya selesai.' };
     busy = true;
     try {
+      await automaticBackup;
       let result;
       if (action === 'unlock') {
         if (Date.now() < nextPinAttempt) throw new Error('Tunggu sebentar lalu coba lagi.');
@@ -82,11 +137,33 @@ async function createWindow() {
         owner = false;
         preview = undefined;
       } else if (action === 'print' || action === 'pdf') {
-        result = await printReceipt(input, action === 'pdf');
+        if (!Number.isSafeInteger(input) || input < 1) throw new Error('Nomor struk tidak valid.');
+        try { result = await printReceipt(input, action === 'pdf'); } catch (error) {
+          const message = action === 'print' ? 'Gagal mencetak struk.' : 'Gagal menyimpan PDF.';
+          throw new Error(`${message} Transaksi tetap tersimpan. Coba lagi dari Riwayat Struk. ${error.message}`);
+        }
       } else if (typeof action === 'string' && action.startsWith('owner.')) {
         if (!owner) throw new Error('Buka akses pemilik terlebih dahulu.');
         const name = action.slice(6);
-        if (name === 'preview') {
+        if (name === 'state') {
+          result = { ...store.commands.owner.state(), preferences };
+        } else if (name === 'printerSettings') {
+          if (![58, 80].includes(input)) throw new Error('Pilih lebar kertas 58 atau 80 mm.');
+          await savePreferences({ rollWidth: input });
+        } else if (name === 'testPrinter') {
+          result = await printReceipt(null, false);
+        } else if (name === 'backupFolder') {
+          const choice = await dialog.showOpenDialog(window, { defaultPath: preferences.backupFolder ?? backupPath, properties: ['openDirectory'] });
+          if (choice.canceled) return { result: false };
+          await savePreferences({ backupFolder: resolve(choice.filePaths[0]), lastAutomatic: null, backupWarning: null });
+          await backUpAutomatically();
+        } else if (name === 'stopAutomaticBackup') {
+          await savePreferences({ backupFolder: null, lastAutomatic: null, backupWarning: null });
+        } else if (name === 'retryAutomaticBackup') {
+          if (!preferences.backupFolder) throw new Error('Pilih folder cadangan otomatis terlebih dahulu.');
+          await savePreferences({ lastAutomatic: null });
+          await backUpAutomatically();
+        } else if (name === 'preview') {
           preview = undefined;
           const choice = await dialog.showOpenDialog(window, { properties: ['openFile'], filters: [{ name: 'Excel workbook', extensions: ['xlsx'] }] });
           if (!choice.canceled) {
@@ -104,14 +181,8 @@ async function createWindow() {
           if (choice.canceled) return { result: false };
           const destination = resolve(choice.filePath);
           if (destination.toLowerCase() === databasePath.toLowerCase()) throw new Error('Pilih lokasi selain database aktif.');
-          const temporary = `${destination}.${stamp()}.tmp`;
-          try {
-            await backup(store.db, temporary);
-            verifyBackup(temporary);
-            await rename(temporary, destination);
-          } finally {
-            await rm(temporary, { force: true });
-          }
+          await writeBackup(destination);
+          await savePreferences({ lastBackup: { date: new Date().toISOString(), destination } });
           result = destination;
         } else if (name === 'restore') {
           const choice = await dialog.showOpenDialog(window, { defaultPath: backupPath, properties: ['openFile'], filters: [{ name: 'Cadangan Alma', extensions: ['sqlite'] }] });
@@ -152,6 +223,9 @@ async function createWindow() {
   });
   window.webContents.on('did-start-loading', () => { owner = false; preview = undefined; });
   await window.loadFile(join(__dirname, 'index.html'));
+  scheduleBackup();
+  const backupTimer = setInterval(scheduleBackup, 60 * 60 * 1000);
+  window.once('closed', () => clearInterval(backupTimer));
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();

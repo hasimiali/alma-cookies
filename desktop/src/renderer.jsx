@@ -44,11 +44,30 @@ function ReceiptActions({ receipt, print, busy }) {
     <strong>Struk #{receipt.id} · {rupiah(receipt.total)}</strong>
     {receipt.reversed && <p className="badge">Dikembalikan</p>}
     <p>Tunai {rupiah(receipt.cash)} · Kembalian {rupiah(receipt.cash - receipt.total)}</p>
+    <ul className="receipt-items">{receipt.lines.map((line, index) => <li key={index}>{line.name} · {line.slots.map(slot => slot.cookie).join(', ')} · {rupiah(line.subtotal)}</li>)}</ul>
     <div className="actions">
       <button disabled={busy} onClick={() => print(receipt.id, 'print')}>Cetak thermal</button>
       <button disabled={busy} onClick={() => print(receipt.id, 'pdf')}>Simpan PDF</button>
     </div>
   </div>;
+}
+
+function JarPicker({ catalog, availability, busy, add }) {
+  const [search, setSearch] = useState('');
+  const [availableOnly, setAvailableOnly] = useState(true);
+  const names = new Map(catalog.cookies.map(cookie => [cookie.id, cookie.name]));
+  const jars = new Map(catalog.jars.map(jar => [jar.id, jar.name]));
+  const products = catalog.variants.map(variant => ({
+    ...variant, cookie: names.get(variant.cookieId), jar: jars.get(variant.jarId), stock: availability[`jual:${variant.id}`] ?? 0,
+  })).filter(item => (!availableOnly || item.stock > 0) && `${item.cookie} ${item.jar} ${item.grams} g`.toLowerCase().includes(search.trim().toLowerCase()));
+  return <>
+    <Field label="Cari toples siap jual"><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Nama kue, toples, atau berat" /></Field>
+    <Field label="Hanya yang tersedia"><input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} /></Field>
+    {products.length ? <ul className="jar-picker" aria-label="Hasil pencarian toples">{products.map(item => <li key={item.id}>
+      <div><strong>{item.cookie}</strong><p>{item.jar} · {item.grams} g · Stok {item.stock}</p></div>
+      <button type="button" aria-label={`Tambah ${item.cookie} ${item.jar}`} disabled={busy || !item.stock} onClick={() => add({ mode: 'jar', container: item.jarId, cookies: [item.cookieId], quantity: 1 })}>{rupiah(item.price)} <span aria-hidden="true">+</span></button>
+    </li>)}</ul> : <p className="empty">Tidak ada toples yang cocok.</p>}
+  </>;
 }
 
 function Cashier({ state, run, busy, page, navigate }) {
@@ -62,13 +81,40 @@ function Cashier({ state, run, busy, page, navigate }) {
   const [receipt, setReceipt] = useState(null);
   const [request, setRequest] = useState(() => crypto.randomUUID());
   const parcel = catalog.parcels.find(item => item.id === container);
-  const jarIds = mode === 'jar' ? (container ? [container] : []) : parcel?.jars ?? [];
+  const jarIds = parcel?.jars ?? [];
   let lines = [];
   let cartError = '';
   try { lines = cart.map(item => quote(catalog, item)); } catch (error) { cartError = error.message; }
   const total = lines.reduce((sum, line) => sum + line.subtotal, 0);
+  const needed = new Map();
+  const countStock = (sku, name, quantity) => needed.set(sku, { name, quantity: (needed.get(sku)?.quantity ?? 0) + quantity });
+  lines.forEach((line, index) => {
+    const selection = cart[index];
+    line.slots.forEach(slot => countStock(`jual:${slot.id}`, `${slot.cookie} · ${slot.jar}`, selection.quantity));
+    if (selection.mode === 'parcel') countStock(`kemasan:${selection.container}`, line.name, selection.quantity);
+  });
+  const shortages = [...needed].flatMap(([sku, item]) => {
+    const available = state.availability[sku] ?? 0;
+    return available < item.quantity ? [`${item.name}: perlu ${item.quantity}, tersedia ${available}`] : [];
+  });
+  const paymentBlocked = busy || !shift || !cart.length || Boolean(cartError) || shortages.length > 0;
   const resetSelection = (nextMode, id) => { setMode(nextMode); setContainer(id); setCookies([]); setSearch(''); };
   const changeCart = value => { setCart(value); setRequest(crypto.randomUUID()); };
+  const updateQuantity = (index, quantity) => changeCart(cart.map((entry, position) => position === index ? { ...entry, quantity } : entry));
+  const add = selection => {
+    try {
+      quote(catalog, selection);
+      const index = cart.findIndex(item => item.mode === selection.mode && item.container === selection.container && item.cookies.every((cookie, slot) => cookie === selection.cookies[slot]) && item.cookies.length === selection.cookies.length);
+      if (index === -1) {
+        if (cart.length >= 100) throw new Error('Keranjang maksimal 100 baris.');
+        changeCart([...cart, selection]);
+      } else {
+        const combined = { ...selection, quantity: cart[index].quantity + selection.quantity };
+        quote(catalog, combined);
+        updateQuantity(index, combined.quantity);
+      }
+    } catch (error) { run(null, error.message); }
+  };
   const print = (id, format) => run(format, id, format === 'pdf' ? 'PDF disimpan.' : 'Struk dikirim ke printer.');
   return <>
     <div hidden={page !== 'Kasir'}>
@@ -79,29 +125,36 @@ function Cashier({ state, run, busy, page, navigate }) {
     {!shift && state.ownerReady && <Panel title="Buka kas"><Form label="Buka kas" disabled={busy} onSubmit={data => run('cashier.openShift', Number(data.opening), 'Kas dibuka.')}><Field label="Modal tunai (Rp)"><NumberInput name="opening" defaultValue={0} /></Field></Form></Panel>}
     <div className="split checkout-layout">
       <Panel title="Pilih produk">
-        <Form label="Tambah ke keranjang" disabled={busy || !catalog.variants.length} onSubmit={data => {
-          const selection = { mode, container, cookies: jarIds.map((_, i) => cookies[i] ?? ''), quantity: Number(data.count) };
-          try { quote(catalog, selection); changeCart([...cart, selection]); } catch (error) { run(null, error.message); }
-        }}>
-          <Field label="Jenis"><select value={mode} onChange={event => resetSelection(event.target.value, '')}><option value="jar">Toples</option><option value="parcel">Parcel</option></select></Field>
-          <Field label={mode === 'jar' ? 'Ukuran toples' : 'Kemasan parcel'}><select required value={container} onChange={event => resetSelection(mode, event.target.value)}><Options items={mode === 'jar' ? catalog.jars : catalog.parcels} /></select></Field>
+        <Field label="Jenis"><select value={mode} onChange={event => resetSelection(event.target.value, '')}><option value="jar">Toples</option><option value="parcel">Parcel</option></select></Field>
+        {mode === 'jar' ? <JarPicker catalog={catalog} availability={state.availability} busy={busy} add={add} /> :
+        <Form label="Tambah ke keranjang" disabled={busy || !catalog.variants.length} onSubmit={data => add({ mode, container, cookies: jarIds.map((_, i) => cookies[i] ?? ''), quantity: Number(data.count) })}>
+          <Field label="Kemasan parcel"><select required value={container} onChange={event => resetSelection(mode, event.target.value)}><Options items={catalog.parcels} /></select></Field>
           {jarIds.length > 0 && <Field label="Cari kue"><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Nama kue" /></Field>}
           {jarIds.map((jarId, index) => <Field key={`${container}-${index}`} label={`Isi toples ${index + 1}`}><select required value={cookies[index] ?? ''} onChange={event => {
             const next = [...cookies]; next[index] = event.target.value; setCookies(next);
           }}><Options items={catalog.variants.filter(item => item.jarId === jarId).map(item => ({ id: item.cookieId, name: `${catalog.cookies.find(cookie => cookie.id === item.cookieId).name} · ${item.grams} g · ${rupiah(item.price)} · Stok ${state.availability[`jual:${item.id}`] ?? 0}` })).filter(item => item.id === cookies[index] || item.name.toLowerCase().includes(search.toLowerCase()))} /></select></Field>)}
           {mode === 'parcel' && parcel && <p>Kemasan per parcel: {rupiah(parcel.packagingPrice)} · Stok {state.availability[`kemasan:${container}`] ?? 0}</p>}
           <Field label="Jumlah"><NumberInput name="count" defaultValue={1} min={1} max={99} /></Field>
-        </Form>
+        </Form>}
       </Panel>
       <Panel title="Keranjang & pembayaran" className="checkout-panel">
         {!cart.length && <p className="empty">Keranjang kosong. Tambahkan toples atau parcel untuk memulai.</p>}
         {cartError && <p role="alert">{cartError}</p>}
-        {cart.length > 0 && <div className="cart-items" tabIndex={0} role="region" aria-label="Isi keranjang">{cart.map((item, index) => <div className="cart-line" key={index}><div><strong>{item.quantity} × {lines[index]?.name ?? item.container}</strong><p>{lines[index]?.slots.map(slot => slot.cookie).join(', ')}</p>{currency(lines[index]?.subtotal)}</div><button type="button" onClick={() => changeCart(cart.filter((_, i) => i !== index))} disabled={busy}>Hapus</button></div>)}</div>}
+        {cart.length > 0 && <div className="cart-items" tabIndex={0} role="region" aria-label="Isi keranjang">{cart.map((item, index) => <div className="cart-line" key={index}>
+          <div><strong>{item.quantity} × {lines[index]?.name ?? item.container}</strong><p>{lines[index]?.slots.map(slot => slot.cookie).join(', ')}</p>{currency(lines[index]?.subtotal)}</div>
+          <div className="actions cart-controls">
+            <button type="button" aria-label={`Kurangi jumlah baris ${index + 1}`} disabled={busy || item.quantity <= 1} onClick={() => updateQuantity(index, item.quantity - 1)}>−</button>
+            <button type="button" aria-label={`Tambah jumlah baris ${index + 1}`} disabled={busy || item.quantity >= 99} onClick={() => updateQuantity(index, item.quantity + 1)}>+</button>
+            <button type="button" onClick={() => changeCart(cart.filter((_, i) => i !== index))} disabled={busy}>Hapus</button>
+          </div>
+        </div>)}</div>}
+        {shortages.length > 0 && <div className="error" role="alert"><strong>Stok tidak cukup</strong><ul>{shortages.map(message => <li key={message}>{message}</li>)}</ul></div>}
         <div className="checkout-total"><span>Total pembayaran</span><strong className="total">{rupiah(total)}</strong></div>
-        <Form label="Selesaikan pembayaran tunai" disabled={busy || !shift || !cart.length || Boolean(cartError)} onSubmit={() => run('cashier.sell', { request, selections: cart, expected: total, cash: Number(cash) }, 'Pembayaran disimpan.').then(result => {
+        <Form label="Selesaikan pembayaran tunai" disabled={paymentBlocked} onSubmit={() => run('cashier.sell', { request, selections: cart, expected: total, cash: Number(cash) }, 'Pembayaran disimpan.').then(result => {
           if (result) { setReceipt(result); changeCart([]); setCash(''); }
         })}>
           <Field label="Uang diterima (Rp)"><NumberInput name="cash" min={total} value={cash} onChange={event => setCash(event.target.value)} /></Field>
+          <button type="button" disabled={paymentBlocked} onClick={() => setCash(String(total))}>Uang pas</button>
           <p>Kembalian: <strong>{cash && Number(cash) >= total ? rupiah(Number(cash) - total) : '—'}</strong></p>
         </Form>
         {receipt && <ReceiptActions receipt={receipt} print={print} busy={busy} />}
@@ -116,10 +169,12 @@ function ReceiptHistory({ state, run, busy, print, navigate }) {
   const [receipt, setReceipt] = useState(null);
   const [history, setHistory] = useState(null);
   const [offset, setOffset] = useState(0);
-  const rows = history ?? state.sales;
-  const load = async next => {
-    const result = next ? await run('cashier.history', next) : null;
-    if (result !== false) { setHistory(result); setOffset(next); }
+  const [filters, setFilters] = useState({});
+  const searchForm = useRef(null);
+  const rows = history?.rows ?? state.sales;
+  const load = async (next, search = filters) => {
+    const result = await run('cashier.history', { ...search, offset: next });
+    if (result !== false) { setHistory(result); setFilters(search); setOffset(next); setReceipt(null); }
   };
   return <>
     <PageTitle eyebrow="PENJUALAN" title="Riwayat Struk" description="Temukan dan cetak ulang transaksi yang sudah disimpan.">
@@ -127,11 +182,18 @@ function ReceiptHistory({ state, run, busy, print, navigate }) {
     </PageTitle>
     {receipt && <Panel title="Struk terpilih"><ReceiptActions receipt={receipt} print={print} busy={busy} /></Panel>}
     <Panel title="Daftar transaksi">
+      <div ref={searchForm}>
+        <Form label="Cari struk" disabled={busy} onSubmit={data => load(0, { id: data.id ? Number(data.id) : undefined, date: data.date })}>
+          <Field label="Nomor struk"><NumberInput name="id" min={1} max={1e12} required={false} /></Field>
+          <Field label="Tanggal transaksi"><input type="date" name="date" /></Field>
+          <button type="button" disabled={busy} onClick={() => { searchForm.current.querySelector('form').reset(); load(0, {}); }}>Reset pencarian</button>
+        </Form>
+      </div>
       <Table headings={['Struk', 'Tanggal', 'Total', 'Status', 'Aksi']} rows={rows.map(sale => ({ id: sale.id, cells: [
         `#${sale.id}`, dateText(sale.created), rupiah(sale.total), <span className={`badge ${sale.reversed ? '' : 'positive'}`}>{sale.reversed ? 'Dikembalikan' : 'Lunas'}</span>,
         <button disabled={busy} onClick={() => run('cashier.receipt', sale.id).then(result => { if (result) setReceipt(result); })}>Pilih struk</button>,
       ] }))} />
-      <div className="actions"><button disabled={busy || !offset} onClick={() => load(offset - 100)}>Sebelumnya</button><button disabled={busy || rows.length < 100} onClick={() => load(offset + 100)}>Berikutnya</button></div>
+      <div className="actions"><button disabled={busy || !offset} onClick={() => load(offset - 100)}>Sebelumnya</button><button disabled={busy || !(history?.hasNext ?? state.moreSales)} onClick={() => load(offset + 100)}>Berikutnya</button></div>
     </Panel>
   </>;
 }
@@ -277,6 +339,38 @@ function Reports({ state, run, busy }) {
   </>;
 }
 
+function Printer({ state, run, busy }) {
+  return <Panel title="Pengaturan struk thermal">
+    <p>Pilih lebar struk yang cocok dengan gulungan. Atur ukuran kertas yang sama di pengandar printer Windows, lalu pilih printer di dialog cetak.</p>
+    <Form label="Simpan lebar kertas" onSubmit={data => run('owner.printerSettings', Number(data.rollWidth), 'Lebar kertas disimpan.')} disabled={busy}>
+      <Field label="Lebar kertas"><select name="rollWidth" defaultValue={state.preferences.rollWidth ?? 58}><option value="58">58 mm</option><option value="80">80 mm</option></select></Field>
+    </Form>
+    <div className="actions"><button disabled={busy} onClick={() => run('owner.testPrinter', undefined, 'Struk uji dikirim ke printer.')}>Cetak struk uji</button></div>
+    <p>Struk uji memakai lebar yang terakhir disimpan dan tidak membuat transaksi.</p>
+  </Panel>;
+}
+
+function Backups({ state, run, busy }) {
+  const { backupFolder, lastBackup, lastAutomatic, backupWarning } = state.preferences;
+  return <div className="split">
+    <Panel title="Cadangan otomatis">
+      <p>Pilih folder pada media terpisah. Cadangan dibuat setiap 24 jam selama aplikasi berjalan, atau saat aplikasi dibuka jika sudah jatuh tempo.</p>
+      <p className="file-path">{backupFolder ? `Folder: ${backupFolder}` : 'Cadangan otomatis belum aktif.'}</p>
+      {lastAutomatic && <p>Otomatis terakhir: {dateText(lastAutomatic.date)}</p>}
+      {backupWarning && <p className="error" role="alert">{backupWarning}</p>}
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={() => run('owner.backupFolder')}>{backupFolder ? 'Ganti folder cadangan' : 'Pilih folder cadangan'}</button>
+        {backupFolder && <><button disabled={busy} onClick={() => run('owner.retryAutomaticBackup')}>Cadangkan sekarang</button><button disabled={busy} onClick={() => run('owner.stopAutomaticBackup')}>Nonaktifkan otomatis</button></>}
+      </div>
+    </Panel>
+    <Panel title="Cadangan manual & pemulihan">
+      <p className="file-path">{lastBackup ? `Terakhir berhasil: ${dateText(lastBackup.date)} · ${lastBackup.destination}` : 'Belum ada cadangan yang tercatat di PC ini.'}</p>
+      <p>Pemulihan mengganti seluruh data aktif, termasuk PIN pemilik.</p>
+      <div className="actions"><button className="primary" disabled={busy} onClick={() => run('owner.backup', undefined, 'Cadangan disimpan.')}>Buat cadangan</button><button disabled={busy} onClick={() => run('owner.restore', undefined, 'Cadangan dipulihkan. Masuk lagi dengan PIN dari cadangan.')}>Pulihkan cadangan</button></div>
+    </Panel>
+  </div>;
+}
+
 function PageTitle({ eyebrow, title, description, children }) {
   return <div className="page-title">
     <div><small>{eyebrow}</small><h1 tabIndex={-1}>{title}</h1>{description && <p>{description}</p>}</div>
@@ -329,7 +423,8 @@ const ownerPages = [
   ['Produksi', 'Produksi', 'layers', Production, 'Catat pembuatan kue dan pengemasan toples.'],
   ['Laporan', 'Laporan', 'chart', Reports, 'Pantau penjualan, pengembalian, dan kas harian.'],
   ['Excel', 'Impor Excel', 'file', Import, 'Tinjau katalog dan data awal dari workbook Alma.'],
-  ['Cadangan', 'Cadangan', 'drive', null, 'Simpan atau pulihkan data dari cadangan lokal.'],
+  ['Printer', 'Printer', 'print', Printer, 'Atur lebar struk dan uji printer thermal.'],
+  ['Cadangan', 'Cadangan', 'drive', Backups, 'Simpan atau pulihkan data dari cadangan lokal.'],
 ];
 const icons = {
   cart: 'M3 4h2l2.4 11h10.9l2.1-7H6M9 20h.01m8 0h.01',
@@ -342,6 +437,7 @@ const icons = {
   chart: 'M4 4v16h16M8 16v-4m4 4V8m4 8v-6',
   file: 'M6 3h8l4 4v14H6zm7 0v5h5M9 12h6m-6 4h6',
   drive: 'M5 5h14l2 10v4H3v-4zm-2 10h18m-5 2h.01',
+  print: 'M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zm11-3h.01',
   lock: 'M6 11h12v9H6zm2 0V7a4 4 0 018 0v4m-4 4v2',
 };
 
@@ -409,6 +505,8 @@ function App() {
     if (owner && ['Kasir', 'Riwayat Struk'].includes(next)) {
       const result = await run('lock');
       if (result === false) return;
+    } else if (owner && next === 'Cadangan') {
+      await run('owner.state');
     } else setFeedback(null);
     setPage(next);
   }
@@ -425,7 +523,6 @@ function App() {
         {!owner ? <><PageTitle eyebrow="OPERASIONAL" title="Ruang pemilik" description="Masuk untuk melihat ringkasan toko dan mengelola operasional." /><Panel className="login-panel" title={state.ownerReady ? 'Buka akses pemilik' : 'Buat PIN pemilik'}><Form label={state.ownerReady ? 'Masuk' : 'Simpan PIN dan masuk'} disabled={busy} onSubmit={data => run('unlock', data.pin)}><Field label="PIN · 6–12 angka"><input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6,12}" autoComplete="off" required /></Field></Form></Panel></> : <>
           {page === 'Dashboard' ? <Dashboard state={owner} navigate={navigate} busy={busy} /> : <PageTitle eyebrow="OPERASIONAL" title={label} description={description} />}
           {OwnerPage && <OwnerPage state={owner} run={run} busy={busy} />}
-          {page === 'Cadangan' && <Panel title="Cadangan database"><p>Simpan salinan database ke media lain. Pemulihan mengganti seluruh data aktif, termasuk PIN pemilik.</p><div className="actions"><button className="primary" disabled={busy} onClick={() => run('owner.backup', undefined, 'Cadangan disimpan.')}>Buat cadangan</button><button disabled={busy} onClick={() => run('owner.restore', undefined, 'Cadangan dipulihkan. Masuk lagi dengan PIN dari cadangan.')}>Pulihkan cadangan</button></div></Panel>}
         </>}
       </>}
     </main>

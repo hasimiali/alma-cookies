@@ -110,6 +110,14 @@ pre { white-space: pre-wrap; word-break: break-word; }
 .cart-items { max-height: clamp(100px, 24vh, 280px); overflow: auto; padding: 0 4px; }
 .cart-line { display: flex; align-items: start; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding: 10px 0; }
 .cart-line p, .empty { color: var(--muted); }
+.cart-controls { justify-content: flex-end; margin-top: 0; }
+.cart-controls button { min-width: 38px; }
+.jar-picker { list-style: none; margin: 12px 0 0; padding: 0 4px 0 0; max-height: clamp(180px, 44vh, 440px); overflow: auto; }
+.jar-picker li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.jar-picker li p { margin: 2px 0 0; color: var(--muted); }
+.jar-picker li button { flex-shrink: 0; }
+.receipt-items { padding-inline-start: 20px; }
+.file-path { overflow-wrap: anywhere; }
 .empty { background: #f5f0e8; padding: 14px; border-radius: 4px; }
 .checkout-total { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 13px 0; }
 .checkout-total span { font-size: .84rem; }
